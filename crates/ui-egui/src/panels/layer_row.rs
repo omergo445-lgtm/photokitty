@@ -368,19 +368,22 @@ fn eye_cell(rect: Rect) -> Rect {
 
 /// The row's fill (selection / hover), the label colour behind the eye column and the pro dividers.
 fn paint_row_background(painter: &egui::Painter, t: &Tokens, l: &Layer, rect: Rect, selected: bool, is_hovered: bool) {
+    let ctx = painter.ctx();
+    let hover_t = ctx.animate_bool_with_time(egui::Id::unique(("pk-layer-hover", l.id.0)), !selected && is_hovered, 0.12);
+    let sel_t = ctx.animate_bool_with_time(egui::Id::unique(("pk-layer-sel", l.id.0)), selected, 0.14);
     if t.pro {
         if selected {
             painter.rect_filled(rect, 0.0, t.row_selected);
-        } else if is_hovered {
-            painter.rect_filled(rect, 0.0, t.hover.gamma_multiply(0.5));
-            painter.rect_filled(rect, 0.0, t.accent.gamma_multiply(0.12));
+        } else if hover_t > 0.01 {
+            painter.rect_filled(rect, 0.0, t.hover.gamma_multiply(0.5 * hover_t));
+            painter.rect_filled(rect, 0.0, t.accent.gamma_multiply(0.12 * hover_t));
         }
     } else if selected {
         painter.rect_filled(rect, t.radius, t.hover);
         painter.rect_stroke(rect, t.radius, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
-    } else if is_hovered {
-        painter.rect_filled(rect, t.radius, t.hover.gamma_multiply(0.5));
-        painter.rect_filled(rect, t.radius, t.accent.gamma_multiply(0.12));
+    } else if hover_t > 0.01 {
+        painter.rect_filled(rect, t.radius, t.hover.gamma_multiply(0.5 * hover_t));
+        painter.rect_filled(rect, t.radius, t.accent.gamma_multiply(0.12 * hover_t));
     }
     if l.artboard().is_some() && !selected && !is_hovered {
         // A faint band behind a board's row, so where each board starts stands out in a long
@@ -390,6 +393,12 @@ fn paint_row_background(painter: &egui::Painter, t: &Tokens, l: &Layer, rect: Re
     let eye_cell = eye_cell(rect);
     if let Some((_, background)) = t.layer_label_colors(l.label) {
         painter.rect_filled(eye_cell, 0.0, background);
+    }
+    // Smooth animated #31a1f3 left active-layer accent pill (#4).
+    if sel_t > 0.01 {
+        let half_h = (rect.height() * 0.36).max(6.0) * sel_t;
+        let pill = Rect::from_min_max(pos2(rect.left() + 1.0, rect.center().y - half_h), pos2(rect.left() + 3.8, rect.center().y + half_h));
+        painter.rect_filled(pill, 1.5, crate::photokitty_hud::ACCENT_BLUE.gamma_multiply(sel_t));
     }
     if t.pro {
         // Paint dividers over the label so the eye column stays distinct.

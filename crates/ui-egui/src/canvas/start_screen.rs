@@ -55,7 +55,8 @@ fn render_start_actions_row(app: &mut PhotocraftApp, ui: &mut egui::Ui, avail_w:
         let (new_rect, new_resp) = ui.allocate_exact_size(egui::vec2(btn_w, 32.0), Sense::click());
         new_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, new_label));
         let new_resp = new_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-        let new_bg = if new_resp.hovered() { egui::Color32::from_rgb(41, 131, 245) } else { egui::Color32::from_rgb(26, 115, 232) };
+        let new_hov = ui.ctx().animate_bool_with_time(new_resp.id.with("hov"), new_resp.hovered(), 0.14);
+        let new_bg = t.accent.lerp_to_gamma(t.accent_border, new_hov);
         ui.painter().rect_filled(new_rect, 4.0, new_bg);
         ui.painter().text(new_rect.center(), egui::Align2::CENTER_CENTER, new_label, crate::theme::semibold(13.0), egui::Color32::WHITE);
         if new_resp.clicked() {
@@ -70,10 +71,11 @@ fn render_start_actions_row(app: &mut PhotocraftApp, ui: &mut egui::Ui, avail_w:
         let (open_rect, open_resp) = ui.allocate_exact_size(egui::vec2(btn_w, 32.0), Sense::click());
         open_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, open_label));
         let open_resp = open_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-        if open_resp.hovered() {
-            ui.painter().rect_filled(open_rect, 4.0, t.hover);
+        let open_hov = ui.ctx().animate_bool_with_time(open_resp.id.with("hov"), open_resp.hovered(), 0.14);
+        if open_hov > 0.001 {
+            ui.painter().rect_filled(open_rect, 4.0, egui::Color32::TRANSPARENT.lerp_to_gamma(t.hover, open_hov));
         }
-        ui.painter().rect_stroke(open_rect, 4.0, egui::Stroke::new(1.0, t.separator), egui::StrokeKind::Inside);
+        ui.painter().rect_stroke(open_rect, 4.0, egui::Stroke::new(1.0, t.separator.lerp_to_gamma(t.accent, open_hov * 0.5)), egui::StrokeKind::Inside);
         ui.painter().text(open_rect.center(), egui::Align2::CENTER_CENTER, open_label, crate::theme::semibold(13.0), t.text);
         if open_resp.clicked() {
             let _ = app.open_dialog_file();
@@ -91,7 +93,8 @@ fn render_start_rail(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail_w: f32) {
     let (new_rect, new_resp) = ui.allocate_exact_size(egui::vec2(rail_w.min(130.0), 32.0), Sense::click());
     new_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, new_label));
     let new_resp = new_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    let new_bg = if new_resp.hovered() { egui::Color32::from_rgb(41, 131, 245) } else { egui::Color32::from_rgb(26, 115, 232) };
+    let new_hov = ui.ctx().animate_bool_with_time(new_resp.id.with("hov"), new_resp.hovered(), 0.14);
+    let new_bg = t.accent.lerp_to_gamma(t.accent_border, new_hov);
     ui.painter().rect_filled(new_rect, 4.0, new_bg);
     ui.painter().text(new_rect.center(), egui::Align2::CENTER_CENTER, new_label, crate::theme::semibold(13.0), egui::Color32::WHITE);
     if new_resp.clicked() {
@@ -106,10 +109,11 @@ fn render_start_rail(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail_w: f32) {
     let (open_rect, open_resp) = ui.allocate_exact_size(egui::vec2(rail_w.min(130.0), 30.0), Sense::click());
     open_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, open_label));
     let open_resp = open_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    if open_resp.hovered() {
-        ui.painter().rect_filled(open_rect, 4.0, t.hover);
+    let open_hov = ui.ctx().animate_bool_with_time(open_resp.id.with("hov"), open_resp.hovered(), 0.14);
+    if open_hov > 0.001 {
+        ui.painter().rect_filled(open_rect, 4.0, egui::Color32::TRANSPARENT.lerp_to_gamma(t.hover, open_hov));
     }
-    ui.painter().rect_stroke(open_rect, 4.0, egui::Stroke::new(1.0, t.separator), egui::StrokeKind::Inside);
+    ui.painter().rect_stroke(open_rect, 4.0, egui::Stroke::new(1.0, t.separator.lerp_to_gamma(t.accent, open_hov * 0.5)), egui::StrokeKind::Inside);
     ui.painter().text(open_rect.center(), egui::Align2::CENTER_CENTER, open_label, crate::theme::semibold(13.0), t.text);
     if open_resp.clicked() {
         let _ = app.open_dialog_file();
@@ -139,76 +143,21 @@ fn render_start_rail(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail_w: f32) {
     let house_box = Rect::from_center_size(egui::pos2(home_rect.left() + 20.0, home_rect.center().y), egui::vec2(16.0, 16.0));
     crate::icons::paint(ui, house_box, "house", 16.0, t.text);
     ui.painter().text(egui::pos2(home_rect.left() + 34.0, home_rect.center().y), egui::Align2::LEFT_CENTER, tl!("Home"), crate::theme::semibold(13.5), t.text);
-
-    ui.add_space(4.0);
-
-    // 4. "Learn" Nav Item
-    let (learn_rect, learn_resp) = ui.allocate_exact_size(egui::vec2(rail_w, 32.0), Sense::click());
-    let learn_resp = learn_resp.on_hover_cursor(egui::CursorIcon::PointingHand);
-    learn_resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Learn")));
-    if learn_resp.hovered() {
-        ui.painter().rect_filled(learn_rect, 4.0, t.hover);
-    }
-    let learn_color = if learn_resp.hovered() { t.text } else { t.text_dim };
-    let sparkle_box = Rect::from_center_size(egui::pos2(learn_rect.left() + 20.0, learn_rect.center().y), egui::vec2(16.0, 16.0));
-    crate::icons::paint(ui, sparkle_box, "sparkles", 16.0, learn_color);
-    ui.painter().text(
-        egui::pos2(learn_rect.left() + 34.0, learn_rect.center().y),
-        egui::Align2::LEFT_CENTER,
-        tl!("Learn"),
-        crate::theme::semibold(13.5),
-        learn_color,
-    );
-    if learn_resp.clicked() {
-        crate::links::open(app, ui.ctx(), crate::links::TUTORIALS);
-    }
-
-    // 5. Bottom pinned community links
-    let bottom_h = 100.0;
-    let avail_h = ui.available_height();
-    let spacer = (avail_h - bottom_h - 20.0).max(24.0);
-    ui.add_space(spacer);
-
-    let (b_sep_rect, _) = ui.allocate_exact_size(egui::vec2(sep_w, 1.0), Sense::hover());
-    ui.painter().line_segment([b_sep_rect.min, egui::pos2(b_sep_rect.max.x, b_sep_rect.min.y)], egui::Stroke::new(1.0, t.separator));
-
-    ui.add_space(8.0);
-
-    render_rail_link(app, ui, rail_w, tl!("Website"), "link", crate::links::APP_PAGE);
-    render_rail_link(app, ui, rail_w, tl!("Discord"), "message-square", crate::links::DISCORD);
-    render_rail_link(app, ui, rail_w, tl!("GitHub"), "link-2", crate::links::GITHUB);
-}
-
-fn render_rail_link(app: &mut PhotocraftApp, ui: &mut egui::Ui, rail_w: f32, label: &str, icon_name: &str, url: &str) {
-    let t = crate::theme::Tokens::get(ui.ctx());
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(rail_w, 28.0), Sense::click());
-    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(url);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, 4.0, t.hover);
-    }
-    let color = if resp.hovered() { t.text } else { t.text_dim };
-    let icon_box = Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), egui::vec2(14.0, 14.0));
-    crate::icons::paint(ui, icon_box, icon_name, 14.0, color);
-    ui.painter().text(egui::pos2(rect.left() + 34.0, rect.center().y), egui::Align2::LEFT_CENTER, label, crate::theme::medium(12.0), color);
-    if resp.clicked() {
-        crate::links::open(app, ui.ctx(), url);
-    }
 }
 
 fn render_start_content(app: &mut PhotocraftApp, ui: &mut egui::Ui, recent: &[String], content_w: f32) {
     let t = crate::theme::Tokens::get(ui.ctx());
     ui.add_space(8.0);
 
-    // Top Row: [01] PhotoCraft
+    // Top Row: [mark] PhotoKitty
     ui.horizontal(|ui| {
-        let badge_size = egui::vec2(24.0, 19.0);
+        let badge_size = egui::vec2(24.0, 24.0);
         let (badge_rect, _) = ui.allocate_exact_size(badge_size, Sense::hover());
-        ui.painter().rect_filled(badge_rect, 3.0, egui::Color32::from_rgb(26, 115, 232));
-        ui.painter().text(badge_rect.center(), egui::Align2::CENTER_CENTER, "01", crate::theme::semibold(10.5), egui::Color32::WHITE);
+        crate::brand::paint_mark(ui, badge_rect);
 
         ui.add_space(10.0);
 
-        let title_galley = ui.painter().layout_no_wrap(tl!("PhotoCraft").into(), crate::theme::semibold(20.0), t.text);
+        let title_galley = ui.painter().layout_no_wrap(tl!("PhotoKitty").into(), crate::theme::semibold(20.0), t.text);
         let (title_r, _) = ui.allocate_exact_size(title_galley.size(), Sense::hover());
         ui.painter().galley(title_r.min, title_galley, t.text);
     });
@@ -248,16 +197,16 @@ fn render_first_run_content(app: &mut PhotocraftApp, ui: &mut egui::Ui, content_
 
         let (drop_r, drop_resp) = ui.allocate_exact_size(egui::vec2(drop_w, drop_h), Sense::click());
         let drop_resp = drop_resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tl!("Open…"));
-        let is_hov = drop_resp.hovered();
+        let hov = ui.ctx().animate_bool_with_time(drop_resp.id.with("hov"), drop_resp.hovered(), 0.14);
 
-        let border_color = if is_hov { t.text_dim } else { t.separator };
-        let bg_color = if is_hov { t.hover } else { egui::Color32::TRANSPARENT };
+        let border_color = t.separator.lerp_to_gamma(t.accent, hov);
+        let bg_color = egui::Color32::TRANSPARENT.lerp_to_gamma(t.hover, hov);
         ui.painter().rect_filled(drop_r, 8.0, bg_color);
         ui.painter().rect_stroke(drop_r, 8.0, egui::Stroke::new(1.0, border_color), egui::StrokeKind::Inside);
 
         // Centered icon & message
         let icon_box = Rect::from_center_size(egui::pos2(drop_r.center().x, drop_r.center().y - 18.0), egui::vec2(40.0, 40.0));
-        crate::icons::paint(ui, icon_box, "image", 34.0, if is_hov { t.text } else { t.text_dim });
+        crate::icons::paint(ui, icon_box, "image", 34.0, t.text_dim.lerp_to_gamma(t.text, hov));
 
         let drop_msg = start_screen_drop_hint(app);
         ui.painter().text(
@@ -265,7 +214,7 @@ fn render_first_run_content(app: &mut PhotocraftApp, ui: &mut egui::Ui, content_
             egui::Align2::CENTER_CENTER,
             drop_msg,
             crate::theme::medium(14.0),
-            if is_hov { t.text } else { t.text_faint },
+            t.text_faint.lerp_to_gamma(t.text, hov),
         );
 
         if drop_resp.clicked() {

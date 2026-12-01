@@ -1,0 +1,161 @@
+name: Build PhotoKitty
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-photokitty-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  PHOTOCRAFT_NO_PRINT: "1"
+
+jobs:
+  test-and-lint:
+    name: Layers, Clippy & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check architecture layers & panel command routing
+        run: |
+          cargo xtask layers
+          cargo xtask panel-commands
+
+      - name: Run strict Clippy
+        run: cargo clippy -p photocraft-engine -p photocraft-ui-egui -p photocraft --lib --bins -- -D warnings
+
+      - name: Run photocraft-engine tests
+        run: cargo test -p photocraft-engine --lib -- photokitty_gizmo_cmds photokitty_helpers_cmds photokitty_photo_cmds shell_commands toolbar
+
+      - name: Run photocraft-ui-egui tests
+        run: cargo test -p photocraft-ui-egui --lib -- photokitty_tools resize_tool readme_tool_list_matches_tool_all every_toolbar_tool_has_a_unique_live_shortcut_row live_lookup_finds_engine_and_shell_commands every_option_belongs_to_a_tool tool_names_parse a_slot_keeps_only_its_visible_tools_and_its_index toolbar_custom_group_layout
+
+  build-linux:
+    name: Build Linux Release & Flatpak
+    needs: test-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies & Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev flatpak
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release photokitty binary
+        run: cargo build --release -p photocraft --bin photokitty
+
+      - name: Package standalone Linux tarball
+        run: |
+          mkdir -p dist/release
+          strip target/release/photokitty
+          tar -czf dist/release/photokitty-0.23.1-linux-x86_64.tar.gz -C target/release photokitty
+          ls -lh dist/release/
+
+      - name: Build Linux Flatpak bundle
+        run: |
+          sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          if sudo flatpak install -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08; then
+            ./packaging/linux/export-flatpak.sh --skip-build
+          elif sudo flatpak install -y --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08; then
+            sed -i 's/26\.08/25.08/g' packaging/linux/export-flatpak.sh
+            ./packaging/linux/export-flatpak.sh --skip-build
+          else
+            echo "::warning::Flathub runtime install failed on runner; uploading standalone Linux tarball only."
+          fi
+          ls -lh dist/release/
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: photokitty-linux
+          path: dist/release/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows x86_64 .exe
+    needs: test-and-lint
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release photokitty.exe
+        shell: pwsh
+        env:
+          PHOTOCRAFT_REQUIRE_WINRES: "1"
+        run: |
+          cargo build --release -p photocraft --bin photokitty
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          Copy-Item target/release/photokitty.exe dist/release/photokitty-0.23.1-windows-x86_64.exe
+          Copy-Item target/release/photokitty.exe dist/release/photokitty.exe
+          Get-ChildItem dist/release/
+
+      - name: Upload Windows .exe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: photokitty-windows
+          path: dist/release/photokitty*.exe
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List downloaded release assets
+        run: ls -lh release-assets/
+
+      - name: Create or update 'latest' release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload latest release-assets/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create latest release-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "PhotoKitty Latest Build (0.23.1)" \
+              --notes "Cloud-built PhotoKitty binaries (100 tools) for Linux x86_64, Linux Flatpak, and Windows x86_64."
+          fi

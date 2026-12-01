@@ -536,7 +536,7 @@ pub(super) fn feed_live_stroke_waiting(app: &mut PhotocraftApp, wait: std::time:
 /// thread; a heavy one shows them in a later frame instead of holding this one up. Tests wait for
 /// every step, so they see each one.
 const LIVE_STROKE_WAIT: std::time::Duration = if cfg!(test) { std::time::Duration::MAX } else { std::time::Duration::from_millis(LIVE_STROKE_WAIT_MS) };
-const LIVE_STROKE_WAIT_MS: u64 = 6;
+const LIVE_STROKE_WAIT_MS: u64 = 2;
 
 /// Record painted steps on the live stroke. A failed one drops the live stroke (the commit then
 /// renders the stroke itself), except the Mixer Brush's, which keeps its last valid preview.

@@ -368,6 +368,25 @@ fn skips_indirect_validation(os: Os, intel: bool) -> bool {
     os == Os::Mac && intel
 }
 
+/// Whether `info` is a discrete NVIDIA adapter running the open-source `nouveau` / `NVK` driver,
+/// which lacks dynamic reclocking on legacy Kepler GPUs and requires cross-GPU copies when an
+/// integrated GPU drives the internal panel.
+pub fn is_nouveau_discrete(info: &wgpu::AdapterInfo) -> bool {
+    if info.device_type != wgpu::DeviceType::DiscreteGpu {
+        return false;
+    }
+    let hay = [info.driver.as_str(), info.driver_info.as_str(), info.name.as_str()];
+    hay.iter().any(|s| {
+        let lower = s.to_ascii_lowercase();
+        lower.contains("nouveau")
+            || lower.contains("nvk")
+            || lower.contains("gk107")
+            || lower.contains("gt 650m")
+            || lower.contains("nve7")
+            || lower.starts_with("nve")
+    })
+}
+
 /// Configure eframe's wgpu setup for `plan`: instance backends, the DX12 shader compiler, adapter
 /// selection (Intel and Qualcomm on Windows, software adapters for `cpu`) and the marker update
 /// once the adapter is chosen. `note` receives a remark for System Info (e.g. the DX12 default).
@@ -390,17 +409,36 @@ pub fn configure(setup: &mut egui_wgpu::WgpuSetup, plan: &Plan, os: Os, wanted: 
         }
         let vulkan_left_out = without_vulkan.is_some();
         let wanted = applicable_adapter(wanted, plan.backend, ADAPTER_CHOICE);
-        let select = wanted.is_some() || (plan.env.is_none() && (plan.backend == GpuBackend::Cpu || (plan.backend == GpuBackend::Auto && os == Os::Windows)));
+        let select = wanted.is_some()
+            || (plan.env.is_none()
+                && (plan.backend == GpuBackend::Cpu
+                    || (plan.backend == GpuBackend::Auto && matches!(os, Os::Windows | Os::Other))));
         if select {
             let backend = plan.backend;
             create.native_adapter_selector = Some(Arc::new(move |adapters: &[wgpu::Adapter], surface: Option<&wgpu::Surface<'_>>| {
+                let has_intel_igpu = os == Os::Other
+                    && wanted.is_none()
+                    && adapters.iter().any(|a| {
+                        let i = a.get_info();
+                        i.vendor == INTEL && i.device_type == wgpu::DeviceType::IntegratedGpu && surface.is_none_or(|s| a.is_surface_supported(s))
+                    });
+                let has_gl_adapter = os == Os::Other
+                    && wanted.is_none()
+                    && adapters.iter().any(|a| {
+                        let i = a.get_info();
+                        i.backend == wgpu::Backend::Gl
+                            && i.device_type != wgpu::DeviceType::Cpu
+                            && surface.is_none_or(|s| a.is_surface_supported(s))
+                    });
                 let cands: Vec<Candidate> = adapters
                     .iter()
                     .map(|a| {
                         let i = a.get_info();
+                        let demote_nouveau = (has_intel_igpu && is_nouveau_discrete(&i))
+                            || (has_gl_adapter && i.backend == wgpu::Backend::Vulkan && is_nouveau_discrete(&i));
                         Candidate {
                             vendor: i.vendor,
-                            device_type: i.device_type,
+                            device_type: if demote_nouveau { wgpu::DeviceType::Other } else { i.device_type },
                             backend: i.backend,
                             surface_ok: surface.is_none_or(|s| a.is_surface_supported(s)),
                             wanted: wanted.as_deref().is_some_and(|w| adapter_matches(&i.name, w)),

@@ -152,6 +152,37 @@ pub fn tool_icon(t: Tool) -> &'static str {
     match t {
         Tool::Move => "move",
         Tool::Artboard => "artboard",
+        Tool::Resize => "scan",
+        Tool::RotateRing => "rotate-cw",
+        Tool::SkewShear => "diamond",
+        Tool::CornerPin => "perspective-crop",
+        Tool::MirrorAxis => "symmetry-vertical",
+        Tool::StepRepeat => "copy",
+        Tool::SpotlightCone => "sun",
+        Tool::SunburstGlow => "sparkles",
+        Tool::TiltShiftBand => "scan-line",
+        Tool::RadialBokeh => "circle-dashed",
+        Tool::SkyGradFilter => "cloud",
+        Tool::PixelateBox => "grid-2x2",
+        Tool::BlurRedactBox => "droplet",
+        Tool::MagnifierCallout => "search",
+        Tool::CalloutArrow => "navigation",
+        Tool::StepBadge => "pin",
+        Tool::CornerRounder => "maximize-2",
+        Tool::DropShadowPin => "layers",
+        Tool::PolaroidMargin => "image",
+        Tool::SplitCompareStamp => "blend",
+        Tool::SocialAspectFrame => "monitor",
+        Tool::GreyCardBalance => "pipette",
+        Tool::ColorSplashPin => "palette",
+        Tool::ExposureZone => "contrast",
+        Tool::SpotZapper => "wand",
+        Tool::HorizonLeveler => "spirit-level",
+        Tool::HalftoneBox => "grid-3x3",
+        Tool::NeonTubeFrame => "square-plus",
+        Tool::FloorReflection => "symmetry-horizontal",
+        Tool::CaptionBanner => "app-window",
+        Tool::SeamlessOffset => "scaling",
         Tool::RectMarquee => "square-dashed",
         Tool::EllipseMarquee => "ellipse-dashed",
         Tool::SingleRowMarquee => "marquee-row",
@@ -223,18 +254,18 @@ pub fn tool_icon(t: Tool) -> &'static str {
 /// Selected and hover fill shared by square icon buttons. Returns the icon tint.
 pub fn button_chrome(ui: &egui::Ui, rect: Rect, selected: bool, hovered: bool) -> Color32 {
     let t = Tokens::get(ui.ctx());
+    let anim_id = ui.scope_id().with((rect.min.x.to_bits(), rect.min.y.to_bits(), "icon_chrome"));
+    let hov = ui.ctx().animate_bool_with_time(anim_id.with("hov"), hovered && !selected, 0.14);
     if selected {
         ui.painter().rect_filled(rect, t.radius_sm, t.accent_soft);
         ui.painter().rect_stroke(rect, t.radius_sm, egui::Stroke::new(1.0, t.accent_border), egui::StrokeKind::Inside);
-    } else if hovered {
-        ui.painter().rect_filled(rect, t.radius_sm, t.hover);
+    } else if hov > 0.001 {
+        ui.painter().rect_filled(rect, t.radius_sm, Color32::TRANSPARENT.lerp_to_gamma(t.hover, hov));
     }
     if selected {
         t.accent_text
-    } else if hovered {
-        t.text
     } else {
-        t.icon
+        t.icon.lerp_to_gamma(t.text, hov)
     }
 }
 
@@ -271,13 +302,14 @@ pub fn button_with_icon_size_tip(ui: &mut egui::Ui, name: &str, box_size: f32, i
 pub fn rail_button(ui: &mut egui::Ui, name: &str, box_size: f32, on: bool, tooltip: &str) -> Response {
     let t = Tokens::get(ui.ctx());
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(box_size), Sense::click());
+    let hov = ui.ctx().animate_bool_with_time(resp.id.with("hov"), resp.hovered() && !on, 0.14);
     if on {
         ui.painter().rect_filled(rect, t.radius_sm, t.card);
         ui.painter().rect_stroke(rect, t.radius_sm, egui::Stroke::new(1.0, t.card_border), egui::StrokeKind::Inside);
-    } else if resp.hovered() {
-        ui.painter().rect_filled(rect, t.radius_sm, t.hover);
+    } else if hov > 0.001 {
+        ui.painter().rect_filled(rect, t.radius_sm, Color32::TRANSPARENT.lerp_to_gamma(t.hover, hov));
     }
-    let tint = if on || resp.hovered() { t.text } else { t.text_faint };
+    let tint = if on { t.text } else { t.text_faint.lerp_to_gamma(t.text, hov) };
     paint(ui, rect, name, (box_size * 0.52).round(), tint);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), on, tl!(tooltip)));
     resp.on_hover_text(tl!(tooltip))

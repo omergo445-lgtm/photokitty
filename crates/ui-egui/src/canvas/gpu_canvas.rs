@@ -84,7 +84,7 @@ use texels::{f16_to_f32, f32_to_f16};
 use texels::{texel_bytes, texels, texels_into};
 
 /// Default tile side; documents up to this size (and the device limit) use a single texture.
-pub const DEFAULT_TILE: u32 = 8192;
+pub const DEFAULT_TILE: u32 = 4096;
 /// Mip levels no larger than this on either side are redrawn whole on every edit rather than
 /// just their damage (see [`mip_damage`], #6418). Every corrupted level measured was at most
 /// 64 px; this leaves a factor of two.
@@ -92,11 +92,11 @@ const WHOLE_MIP_SIDE: u32 = 128;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// Canvas texture format of high-bit documents (see [`GpuCanvas::format_for`]).
 const FORMAT_HIGH: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-/// Largest high-bit document (in pixels) given an `Rgba16Float` canvas texture: 100 MP is
-/// 800 MB at level 0, about 1.07 GB with mips (twice the `Rgba8Unorm` cost). Bigger 16/32-bit
-/// documents (a 14000² one would need 2.1 GB) use `Rgba8Unorm`, so they stay on the GPU like
-/// 8-bit ones. `PHOTOCRAFT_CANVAS_F16=0` turns the float canvas off, `=1` ignores this budget.
-pub const F16_BUDGET_PX: u64 = 100_000_000;
+/// Largest high-bit document (in pixels) given an `Rgba16Float` canvas texture: 16 MP is
+/// ~128 MB at level 0, about 170 MB with mips (twice the `Rgba8Unorm` cost). Bigger 16/32-bit
+/// documents use `Rgba8Unorm`, so they stay on the GPU without exhausting shared system RAM.
+/// `PHOTOCRAFT_CANVAS_F16=0` turns the float canvas off, `=1` ignores this budget.
+pub const F16_BUDGET_PX: u64 = 16_000_000;
 const VIEW_UNIFORM_SIZE: u64 = 128;
 const VIEW_FLOATS: usize = 32;
 const TILE_UNIFORM_SIZE: u64 = 32;

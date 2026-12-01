@@ -78,6 +78,12 @@ fn reset_tool(app: &mut PhotocraftApp, tool: Tool) {
     if tool == Tool::Artboard {
         app.ui.artboard_tool = Default::default();
     }
+    if tool == Tool::Resize {
+        app.ui.resize_tool = Default::default();
+    }
+    if tool.is_photokitty_gizmo() {
+        app.ui.pk_tools.reset_for(tool);
+    }
     reset_options(&mut app.ui.tool_options, tool);
     // Patch and Content-Aware Move lasso in the shared selection mode their bars show (#11024).
     if is_selection_tool(tool) || matches!(tool, Tool::Patch | Tool::ContentAwareMove) {
@@ -97,6 +103,8 @@ fn reset_all(app: &mut PhotocraftApp) {
     app.ui.frame_tool = Default::default();
     app.ui.tool_options = ToolOptions::default();
     app.ui.artboard_tool = Default::default();
+    app.ui.resize_tool = Default::default();
+    app.ui.pk_tools = Default::default();
     app.ui.selection_mode = 0;
     reset_session_brush(app);
     // Every other painting tool gets its own starting brush. Left without one, it would take the
@@ -325,6 +333,37 @@ pub fn option_keys(tool: Tool) -> &'static [&'static str] {
         | Tool::DeleteAnchorPoint
         | Tool::ConvertPoint
         | Tool::Artboard
+        | Tool::Resize
+        | Tool::RotateRing
+        | Tool::SkewShear
+        | Tool::CornerPin
+        | Tool::MirrorAxis
+        | Tool::StepRepeat
+        | Tool::SpotlightCone
+        | Tool::SunburstGlow
+        | Tool::TiltShiftBand
+        | Tool::RadialBokeh
+        | Tool::SkyGradFilter
+        | Tool::PixelateBox
+        | Tool::BlurRedactBox
+        | Tool::MagnifierCallout
+        | Tool::CalloutArrow
+        | Tool::StepBadge
+        | Tool::CornerRounder
+        | Tool::DropShadowPin
+        | Tool::PolaroidMargin
+        | Tool::SplitCompareStamp
+        | Tool::SocialAspectFrame
+        | Tool::GreyCardBalance
+        | Tool::ColorSplashPin
+        | Tool::ExposureZone
+        | Tool::SpotZapper
+        | Tool::HorizonLeveler
+        | Tool::HalftoneBox
+        | Tool::NeonTubeFrame
+        | Tool::FloorReflection
+        | Tool::CaptionBanner
+        | Tool::SeamlessOffset
         | Tool::Frame => &[],
     }
 }

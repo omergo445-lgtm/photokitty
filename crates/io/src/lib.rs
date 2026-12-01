@@ -842,7 +842,9 @@ pub fn import_file_for_open_verified(
     // the identity from it after parsing, and never from a path that may point elsewhere now.
     let watch = source.file().try_clone().map_err(read_failed)?;
     let mut magic = [0u8; 4];
-    let psd = !has_extension(name, photocraft_format::EXTENSION) && craft_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok() && is_psd(&magic);
+    let psd = !has_extension(name, photocraft_format::EXTENSION)
+        && craft_psd::ReadAt::read_at(&source, 0, &mut magic).is_ok()
+        && is_psd(&magic);
     let result = if psd {
         import_source_with_options(name, craft_psd::Source::new(source), ctl, opts)
     } else {
@@ -950,6 +952,12 @@ pub(crate) enum Route {
 
 /// Which importer takes the file `name` holding `bytes`. The checks run in this order.
 pub(crate) fn route(name: &str, bytes: &[u8]) -> Route {
+    if has_extension(name, "pcraft") {
+        return Route::Flat;
+    }
+    if has_extension(name, photocraft_format::EXTENSION) {
+        return Route::Pcraft;
+    }
     match photocraft_formats::detect(name, bytes) {
         Some(photocraft_formats::Format::Pcraft) => Route::Pcraft,
         Some(photocraft_formats::Format::Psd) if is_psd(bytes) => Route::Psd,
@@ -1003,6 +1011,9 @@ fn import_stages(
     opts: &ImportOptions,
     damaged: &mut bool,
 ) -> Result<ImportResult, IoError> {
+    if has_extension(name, "pcraft") || as_ext.is_some_and(|e| e.trim_start_matches('.').eq_ignore_ascii_case("pcraft")) {
+        return Err(IoError::Unsupported(".pcraft is not supported; use .pkitty".into()));
+    }
     let selected = if let Some(ext) = as_ext {
         let ext = ext.trim_start_matches('.').to_ascii_lowercase();
         if matches!(ext.as_str(), "pdf" | "ai") {
@@ -1179,18 +1190,21 @@ fn export_stages_with_renderer(
     renderer: Option<&mut dyn BandRenderer>,
 ) -> Result<EncodedExport, IoError> {
     let ext = extension(name_or_ext);
+    if ext == "pcraft" {
+        return Err(IoError::Unsupported(".pcraft is not supported; save as .pkitty".into()));
+    }
     if ext == "pdn" {
-        return Err(IoError::Unsupported("PDN is import-only; save as .pcraft to preserve all layers and blend modes".into()));
+        return Err(IoError::Unsupported("PDN is import-only; save as .pkitty to preserve all layers and blend modes".into()));
     }
     if affinity::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .pcraft copy".into()));
+        return Err(IoError::Unsupported("Affinity export is not implemented; save a new PSD, PNG or .pkitty copy".into()));
     }
     if kra::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .pcraft to keep everything".into()));
+        return Err(IoError::Unsupported("Krita files are import-only; save as .ora to open the layers in Krita, or .pkitty to keep everything".into()));
     }
     if ext == "xcf" {
         return Err(IoError::Unsupported(
-            "XCF is GIMP's own format and PhotoCraft only opens it; save as .pcraft to keep the layers, or export a flat image".into(),
+            "XCF is GIMP's own format and PhotoKitty only opens it; save as .pkitty to keep the layers, or export a flat image".into(),
         ));
     }
     if ext == "ora" {
@@ -1665,5 +1679,14 @@ mod tests {
         assert_eq!(import_preflight("illustration.ai", &bytes), ImportPreflight::Unbounded);
         let result = import("illustration.ai", &bytes).expect("an .ai starting with %PDF- takes the PDF importer");
         assert_eq!(result.document.artboards().len(), 1);
+    }
+
+    /// `.pkitty` is the sole native format; `.pcraft` is rejected.
+    #[test]
+    fn pkitty_is_sole_native_format_and_pcraft_is_rejected() {
+        assert_eq!(crate::route("cat.pkitty", b"PK\x03\x04"), crate::Route::Pcraft);
+        assert_eq!(crate::route("CAT.PKITTY", b""), crate::Route::Pcraft);
+        assert_eq!(crate::route("cat.pcraft", b"PK\x03\x04"), crate::Route::Flat);
+        assert!(import("cat.pcraft", b"PK\x03\x04").is_err());
     }
 }

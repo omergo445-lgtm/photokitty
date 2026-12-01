@@ -169,7 +169,14 @@ pub fn command(app: &mut PhotocraftApp, p: &Value) -> Result<Value, String> {
     let current = app.ui.views.get(i).map(|v| v.rotation).ok_or("no document open")?;
     let rotation = apply_params(current, p)?;
     let v = app.ui.views.get_mut(i).ok_or("no document open")?;
+    let changed = (v.rotation - rotation).abs() > 1e-4;
+    if v.display_rotation.is_none() {
+        v.display_rotation = Some(v.rotation);
+    }
     v.rotation = rotation;
+    if changed {
+        v.request_rotation_animation(true);
+    }
     Ok(json!({"rotation": v.rotation}))
 }
 
@@ -187,7 +194,14 @@ pub fn step(app: &mut PhotocraftApp, clockwise: bool, p: &Value) -> Result<Value
 pub fn reset(app: &mut PhotocraftApp) -> Result<Value, String> {
     let i = app.session.active_index().ok_or("no document open")?;
     let v = app.ui.views.get_mut(i).ok_or("no document open")?;
+    let changed = v.rotation.abs() > 1e-4;
+    if v.display_rotation.is_none() {
+        v.display_rotation = Some(v.rotation);
+    }
     v.rotation = 0.0;
+    if changed {
+        v.request_rotation_animation(true);
+    }
     Ok(json!({"rotation": 0.0, "zoom": v.zoom, "center": v.center}))
 }
 

@@ -100,7 +100,7 @@ fn reset_appends_separate_same_caption_rows_and_persists_them() {
     for slot in 0..2 {
         assert_eq!(s.execute("actions.reset", json!({"confirm":true,"mode":"append"})).unwrap()["slot"], slot);
     }
-    assert_eq!(s.actions.set_rows, ["PhotoCraft Basics", "PhotoCraft Basics"]);
+    assert_eq!(s.actions.set_rows, ["PhotoKitty Basics", "PhotoKitty Basics"]);
     assert_eq!(s.actions.list.iter().map(|a| a.set_slot).collect::<Vec<_>>(), [Some(0), Some(0), Some(1), Some(1)]);
     assert_eq!(s.actions.list[0].steps[0].0, "image.adjustments.invert");
     assert_eq!(s.actions.list[1].steps[0].0, "image.adjustments.desaturate");
@@ -111,7 +111,7 @@ fn reset_appends_separate_same_caption_rows_and_persists_them() {
     assert_eq!(reopened.actions.set_rows, s.actions.set_rows);
     assert_eq!(reopened.actions.sets, ["Existing"]);
     s.execute("actions.reset", json!({"confirm":true,"mode":"replace"})).unwrap();
-    assert_eq!(s.actions.set_rows, ["PhotoCraft Basics"]);
+    assert_eq!(s.actions.set_rows, ["PhotoKitty Basics"]);
     s.execute("actions.undoLibrary", json!({})).unwrap();
     assert_eq!(s.actions.set_rows, reopened.actions.set_rows);
     assert!(s.execute("actions.undoLibrary", json!({})).is_err());
@@ -260,7 +260,7 @@ fn atn_export_and_load_keep_function_keys_of_duplicate_rows_separate() {
         s.edit_prefs(|prefs| prefs.shortcuts.insert(crate::actions_cmds::occurrence_key(&id), key.into()));
         crate::actions_cmds::commit_action_id(&mut s, row, id).unwrap();
     }
-    let archive = s.execute("actions.save", json!({"set":"PhotoCraft Basics","skipUnsupported":true})).unwrap();
+    let archive = s.execute("actions.save", json!({"set":"PhotoKitty Basics","skipUnsupported":true})).unwrap();
     let mut loaded = Session::new();
     let result = loaded.execute("actions.load", json!({"data":archive["data"]})).unwrap();
     assert_eq!(result["functionKeys"], json!([{"action":"Invert Colors","key":"F2"},{"action":"Invert Colors 2","key":"F3"}]));
@@ -380,7 +380,7 @@ fn pre_attachment_replacement_persists_without_reloading_disk_and_keeps_undo() {
             continue;
         }
 
-        assert_eq!(s.actions.set_rows, ["PhotoCraft Basics"]);
+        assert_eq!(s.actions.set_rows, ["PhotoKitty Basics"]);
         assert_eq!(s.actions.list.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Invert Colors", "Desaturate"]);
         let mut reopened = Session::new();
         assert!(reopened.attach_preset_store(open(Box::new(store.clone()))).is_empty());

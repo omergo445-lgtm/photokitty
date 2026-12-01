@@ -19,6 +19,9 @@ pub fn status_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             crate::direction::horizontal_centered(ui, |ui| {
                 if t.pro {
                     crate::chrome_ui::status_bar_pro(app, ui);
+                    if let Some(cmd_id) = crate::photokitty_hud::status_bar_badges(app, ui) {
+                        let _ = crate::menus::invoke(app, ui.ctx(), cmd_id, serde_json::json!({}));
+                    }
                     // Background job progress with Cancel, at the far end (#210).
                     ui.with_layout(crate::direction::trailing(), |ui| {
                         crate::jobs_ui::status_progress(app, ui);
@@ -44,6 +47,9 @@ pub fn status_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                     label(ui, &format!("{w} × {h} px"));
                     widgets::vline(ui, 16.0);
                     label(ui, &crate::i18n::trn(crate::i18n::current(), layers as u64, "{n} layer", "{n} layers"));
+                    if let Some(cmd_id) = crate::photokitty_hud::status_bar_badges(app, ui) {
+                        let _ = crate::menus::invoke(app, ui.ctx(), cmd_id, serde_json::json!({}));
+                    }
                 } else {
                     label(ui, tl!("No document"));
                 }

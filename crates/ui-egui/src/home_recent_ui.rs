@@ -265,8 +265,8 @@ fn load_thumbnail_image_bounded(path: &str, file_len: u64) -> Option<ColorImage>
         ..Default::default()
     };
 
-    // 2. If .pcraft, read the embedded thumbnail PNG
-    if ext.eq_ignore_ascii_case("pcraft") {
+    // 2. If .pkitty, read the embedded thumbnail PNG
+    if ext.eq_ignore_ascii_case("pkitty") {
         if std_path.is_dir() {
             let thumb_path = std_path.join("thumb.png");
             if let Ok(thumb_meta) = std::fs::metadata(&thumb_path)
@@ -588,9 +588,10 @@ pub(crate) fn render_grid_card(ui: &mut Ui, path: &str, name: &str, folder: &str
     let hovered = ui.rect_contains_pointer(card_rect);
 
     // Card background & border
+    let hov = ui.ctx().animate_bool_with_time(resp.id.with("hov"), hovered, 0.14);
     let bg_fill = t.card;
     ui.painter().rect_filled(card_rect, 6.0, bg_fill);
-    let border_stroke = if hovered { Stroke::new(1.0, t.accent) } else { Stroke::new(1.0, t.card_border) };
+    let border_stroke = Stroke::new(1.0, t.card_border.lerp_to_gamma(t.accent, hov));
     ui.painter().rect_stroke(card_rect, 6.0, border_stroke, egui::StrokeKind::Inside);
 
     // Preview area
@@ -665,21 +666,22 @@ pub(crate) fn render_inline_drop_card(ui: &mut Ui, drop_text: &str) -> bool {
     let t = Tokens::get(ui.ctx());
     let (card_rect, resp) = ui.allocate_exact_size(vec2(GRID_CARD_WIDTH, GRID_CARD_HEIGHT), Sense::click());
     let hovered = ui.rect_contains_pointer(card_rect);
+    let hov = ui.ctx().animate_bool_with_time(resp.id.with("hov"), hovered, 0.14);
 
-    let border_color = if hovered { t.accent } else { t.separator };
-    let bg_color = if hovered { t.hover } else { Color32::TRANSPARENT };
+    let border_color = t.separator.lerp_to_gamma(t.accent, hov);
+    let bg_color = Color32::TRANSPARENT.lerp_to_gamma(t.hover, hov);
 
     ui.painter().rect_filled(card_rect, 6.0, bg_color);
     ui.painter().rect_stroke(card_rect, 6.0, Stroke::new(1.0, border_color), egui::StrokeKind::Inside);
 
     // Centered plus / image icon
     let icon_box = Rect::from_center_size(pos2(card_rect.center().x, card_rect.center().y - 20.0), vec2(36.0, 36.0));
-    let icon_color = if hovered { t.text } else { t.text_dim };
+    let icon_color = t.text_dim.lerp_to_gamma(t.text, hov);
     icons::paint(ui, icon_box, "image", 28.0, icon_color);
 
     // Message
     let max_w = card_rect.width() - 24.0;
-    let text_color = if hovered { t.text } else { t.text_faint };
+    let text_color = t.text_faint.lerp_to_gamma(t.text, hov);
     let job = egui::text::LayoutJob::simple(drop_text.to_string(), egui::FontId::proportional(11.5), text_color, max_w);
     let galley = ui.painter().layout_job(job);
     let text_pos = pos2(card_rect.center().x - galley.size().x / 2.0, card_rect.center().y + 8.0);

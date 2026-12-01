@@ -267,7 +267,16 @@ fn rail_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, t: &Tokens) {
         // Studio floats Properties outside the dock.
         let docked = t.pro || g != Group::Properties;
         let on = if customized { crate::panel_docking::rail_on(app, g) } else { g.shown(&p) && !(docked && app.ui.dock.is_collapsed(g)) };
-        if icons::rail_button(ui, icon, rb, on, name).clicked() {
+        let resp = icons::rail_button(ui, icon, rb, on, name);
+        // Smooth animated #31a1f3 active rail indicator pill (#5).
+        let pill_t = ui.ctx().animate_bool_with_time(egui::Id::unique(("pk-rail-ind", g)), on, 0.14);
+        if pill_t > 0.01 {
+            let half_h = (resp.rect.height() * 0.34).max(5.0) * pill_t;
+            let edge_x = if crate::direction::is_rtl() { resp.rect.right() + 1.5 } else { resp.rect.left() - 1.5 };
+            let pill = egui::Rect::from_center_size(pos2(edge_x, resp.rect.center().y), egui::vec2(2.6, half_h * 2.0));
+            ui.painter().rect_filled(pill, 1.5, crate::photokitty_hud::ACCENT_BLUE.gamma_multiply(pill_t));
+        }
+        if resp.clicked() {
             if customized {
                 crate::panel_docking::rail_click(app, g);
             } else {
@@ -307,6 +316,29 @@ pub fn request_dock_width(ctx: &egui::Context, w: f32) {
 /// One dock group's tab content; `panel_docking` bounds it and scrolls it when it's taller.
 pub(crate) fn dock_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, group: crate::dock::Group, tab: usize) {
     use crate::dock::Group;
+    // Smooth 140ms cubic-out dock panel tab-switch top accent sweep (#5).
+    let state_id = egui::Id::unique(("pk-dock-tab-anim", group));
+    let now = ui.input(|i| i.time);
+    let (prev_tab, changed_at) = ui.data(|d| d.get_temp::<(usize, f64)>(state_id)).unwrap_or((tab, now - 1.0));
+    let changed_at = if prev_tab != tab {
+        ui.data_mut(|d| d.insert_temp(state_id, (tab, now)));
+        now
+    } else {
+        changed_at
+    };
+    let raw_t = ((now - changed_at) / 0.14).clamp(0.0, 1.0) as f32;
+    if raw_t < 1.0 {
+        let ease = 1.0 - (1.0 - raw_t).powi(3);
+        let r = ui.available_rect_before_wrap();
+        let half_w = r.width() * 0.5 * ease;
+        let fade = (1.0 - raw_t * 0.5).clamp(0.0, 1.0);
+        ui.painter().rect_filled(
+            egui::Rect::from_min_max(pos2(r.center().x - half_w, r.top()), pos2(r.center().x + half_w, r.top() + 2.0)),
+            1.0,
+            crate::photokitty_hud::ACCENT_BLUE.gamma_multiply(fade),
+        );
+        ui.ctx().request_repaint();
+    }
     let pro = Tokens::get(ui.ctx()).pro;
     match (group, tab) {
         (Group::Color, 2) => crate::preset_panels::gradients_panel(app, ui),

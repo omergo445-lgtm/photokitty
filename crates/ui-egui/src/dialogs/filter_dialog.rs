@@ -329,6 +329,18 @@ pub const PREVIEWED: &[&str] = &[
     "edit.convertToProfile",
     // Previewed from the session's history (`canvas::filter_preview`), at full size (#8230).
     "edit.fade",
+    "layer.photokitty.frequencySeparation",
+    "select.photokitty.luminosityMask",
+    "image.photokitty.autoWhiteBalance",
+    "image.photokitty.extractPaletteCard",
+    "image.photokitty.aspectCropPad",
+    "layer.photokitty.quickCutout",
+    "layer.photokitty.photoFrame",
+    "layer.photokitty.watermark",
+    "image.photokitty.autoHorizon",
+    "image.photokitty.photoGrid",
+    "layer.photokitty.autoOrganize",
+    "layer.photokitty.roundedShapeMask",
 ];
 
 pub fn has_dialog(command: &str) -> bool {

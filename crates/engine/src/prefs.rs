@@ -56,10 +56,10 @@ choice!(TypeUnit { Points = "points", Pixels = "pixels", Millimeters = "mm" } de
 choice!(PointSize { PostScript = "postScript", Traditional = "traditional" } default PostScript);
 choice!(Interpolation { BicubicAutomatic = "bicubicAutomatic", Nearest = "nearestNeighbor", Bilinear = "bilinear", Bicubic = "bicubic", BicubicSmoother = "bicubicSmoother", BicubicSharper = "bicubicSharper", PreserveDetails = "preserveDetails" } default BicubicAutomatic);
 choice!(ColorPicker { Adobe = "adobe", System = "system" } default Adobe);
-choice!(Theme { Pro = "pro", ProMedium = "proMedium", ProLightGray = "proLightGray", ProLight = "proLight", Studio = "studio", StudioLight = "studioLight", Classic = "classic", SolarizedDark = "solarizedDark", Adwaita = "adwaita", AdwaitaDark = "adwaitaDark", BreezeLight = "breezeLight", BreezeDark = "breezeDark", SoftDark = "softDark", SoftLight = "softLight" } default ProMedium);
+choice!(Theme { Pro = "pro", ProMedium = "proMedium", ProLightGray = "proLightGray", ProLight = "proLight", Studio = "studio", StudioLight = "studioLight", Classic = "classic", SolarizedDark = "solarizedDark", Adwaita = "adwaita", AdwaitaDark = "adwaitaDark", BreezeLight = "breezeLight", BreezeDark = "breezeDark", SoftDark = "softDark", SoftLight = "softLight", KittyDark = "kittyDark", KittyLight = "kittyLight" } default ProMedium);
 choice!(AppearanceMode { Auto = "auto", Dark = "dark", Light = "light" } default Dark);
-choice!(DarkTheme { Pro = "pro", ProMedium = "proMedium", Studio = "studio", SolarizedDark = "solarizedDark", AdwaitaDark = "adwaitaDark", BreezeDark = "breezeDark", SoftDark = "softDark" } default ProMedium);
-choice!(LightTheme { ProLight = "proLight", ProLightGray = "proLightGray", StudioLight = "studioLight", Classic = "classic", Adwaita = "adwaita", BreezeLight = "breezeLight", SoftLight = "softLight" } default ProLight);
+choice!(DarkTheme { Pro = "pro", ProMedium = "proMedium", Studio = "studio", SolarizedDark = "solarizedDark", AdwaitaDark = "adwaitaDark", BreezeDark = "breezeDark", SoftDark = "softDark", KittyDark = "kittyDark" } default ProMedium);
+choice!(LightTheme { ProLight = "proLight", ProLightGray = "proLightGray", StudioLight = "studioLight", Classic = "classic", Adwaita = "adwaita", BreezeLight = "breezeLight", SoftLight = "softLight", KittyLight = "kittyLight" } default ProLight);
 choice!(CanvasColor { Default = "default", Black = "black", DarkGray = "darkGray", MediumGray = "mediumGray", LightGray = "lightGray", Custom = "custom" } default Default);
 choice!(CanvasBorder { DropShadow = "dropShadow", Line = "line", None = "none" } default DropShadow);
 choice!(UiScale { Auto = "auto", P75 = "75", P80 = "80", P85 = "85", P90 = "90", P95 = "95", P100 = "100", P105 = "105", P110 = "110", P115 = "115", P120 = "120", P125 = "125", P150 = "150", P175 = "175", P200 = "200", P250 = "250", P300 = "300" } default Auto);
@@ -334,7 +334,7 @@ impl Default for General {
             zoom_resizes_windows: false,
             use_legacy_free_transform: false,
             auto_show_home_screen: true,
-            automatically_check_updates: true,
+            automatically_check_updates: false,
         }
     }
 }
@@ -668,7 +668,7 @@ impl Default for Export {
 }
 
 /// [`Performance::memory_usage_mb`]'s default.
-pub const DEFAULT_MEMORY_USAGE_MB: u32 = 8192;
+pub const DEFAULT_MEMORY_USAGE_MB: u32 = 2048;
 
 /// The most Memory Usage the web build honours, in MB: a wasm module's linear memory tops out at
 /// 4 GiB, so a larger allowance (the desktop default is 8 GiB) would never trim anything. The
@@ -809,10 +809,10 @@ impl Default for Performance {
     fn default() -> Self {
         Self {
             memory_usage_mb: DEFAULT_MEMORY_USAGE_MB,
-            memory_usage_percent: Some(70),
-            history_states: 50,
-            cache_levels: 4,
-            cache_tile_size: 8192,
+            memory_usage_percent: Some(35),
+            history_states: 30,
+            cache_levels: 6,
+            cache_tile_size: 4096,
             use_gpu: true,
             rendering_mode: None,
             gpu_backend: GpuBackend::Auto,
@@ -821,7 +821,7 @@ impl Default for Performance {
             low_latency_drawing: false,
             linux_display_server: LinuxDisplayServer::Auto,
             gpu_memory_mb: 0,
-            effect_cache_mb: 768,
+            effect_cache_mb: 256,
             legacy_compositing: false,
         }
     }
@@ -1348,6 +1348,37 @@ pub struct ToolbarCustomization {
 /// `TOOL_SECTIONS` read slot by slot).
 pub const DEFAULT_TOOLBAR: &[&[&str]] = &[
     &["Move", "Artboard"],
+    &["Resize"],
+    &["RotateRing"],
+    &["SkewShear"],
+    &["CornerPin"],
+    &["MirrorAxis"],
+    &["StepRepeat"],
+    &["SpotlightCone"],
+    &["SunburstGlow"],
+    &["TiltShiftBand"],
+    &["RadialBokeh"],
+    &["SkyGradFilter"],
+    &["PixelateBox"],
+    &["BlurRedactBox"],
+    &["MagnifierCallout"],
+    &["CalloutArrow"],
+    &["StepBadge"],
+    &["CornerRounder"],
+    &["DropShadowPin"],
+    &["PolaroidMargin"],
+    &["SplitCompareStamp"],
+    &["SocialAspectFrame"],
+    &["GreyCardBalance"],
+    &["ColorSplashPin"],
+    &["ExposureZone"],
+    &["SpotZapper"],
+    &["HorizonLeveler"],
+    &["HalftoneBox"],
+    &["NeonTubeFrame"],
+    &["FloorReflection"],
+    &["CaptionBanner"],
+    &["SeamlessOffset"],
     &["RectMarquee", "EllipseMarquee", "SingleRowMarquee", "SingleColumnMarquee"],
     &["Lasso", "PolygonLasso", "MagneticLasso"],
     &["ObjectSelection", "QuickSelection", "MagicWand"],
@@ -1805,12 +1836,22 @@ impl Session {
             && let Some(theme) = interface.get("theme").and_then(Value::as_str).and_then(Theme::parse)
         {
             let (mode, slot) = match theme {
-                Theme::Pro | Theme::ProMedium | Theme::Studio | Theme::SolarizedDark | Theme::AdwaitaDark | Theme::BreezeDark | Theme::SoftDark => {
-                    ("dark", "darkTheme")
-                }
-                Theme::StudioLight | Theme::ProLightGray | Theme::ProLight | Theme::Classic | Theme::Adwaita | Theme::BreezeLight | Theme::SoftLight => {
-                    ("light", "lightTheme")
-                }
+                Theme::Pro
+                | Theme::ProMedium
+                | Theme::Studio
+                | Theme::SolarizedDark
+                | Theme::AdwaitaDark
+                | Theme::BreezeDark
+                | Theme::SoftDark
+                | Theme::KittyDark => ("dark", "darkTheme"),
+                Theme::StudioLight
+                | Theme::ProLightGray
+                | Theme::ProLight
+                | Theme::Classic
+                | Theme::Adwaita
+                | Theme::BreezeLight
+                | Theme::SoftLight
+                | Theme::KittyLight => ("light", "lightTheme"),
             };
             interface.insert("appearanceMode".into(), json!(mode));
             // A partially migrated file may already contain a newer theme selection (#5139).
@@ -1975,6 +2016,14 @@ impl Session {
                 }
                 Theme::SoftLight => {
                     next.interface.light_theme = LightTheme::SoftLight;
+                    next.interface.appearance_mode = AppearanceMode::Light;
+                }
+                Theme::KittyDark => {
+                    next.interface.dark_theme = DarkTheme::KittyDark;
+                    next.interface.appearance_mode = AppearanceMode::Dark;
+                }
+                Theme::KittyLight => {
+                    next.interface.light_theme = LightTheme::KittyLight;
                     next.interface.appearance_mode = AppearanceMode::Light;
                 }
             }

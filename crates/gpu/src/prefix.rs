@@ -20,7 +20,7 @@ use photocraft_geom::Rect;
 
 use crate::plan::Checkpoint;
 
-pub(crate) const MAX_BYTES: u64 = 512 << 20;
+pub(crate) const MAX_BYTES: u64 = 128 << 20;
 
 /// One whole grid chunk, with the document rectangles that hold valid pixels: a whole-chunk
 /// capture covers the cell in one entry, partial captures accumulate alongside each other.

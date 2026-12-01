@@ -42,6 +42,7 @@ pub fn load(app: &mut PhotocraftApp) {
     }
     // Applies Memory Usage and the scratch disks even when the stored preferences were reset.
     app.session.apply_prefs();
+    app.ui.theme = super::appearance::selected_theme(&app.session.prefs().interface, None);
     crate::dock::restore(app);
     crate::color_panel_ui::restore(app);
     crate::brush_picker::restore(app);
@@ -106,7 +107,7 @@ fn repair_invalid(app: &mut PhotocraftApp, invalid: &[prefs::InvalidPref]) {
     let paths = invalid.iter().map(prefs::InvalidPref::path).collect::<Vec<_>>().join(", ");
     let (title, line) = (
         "Some preferences were reset",
-        "The preferences file held values PhotoCraft can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
+        "The preferences file held values PhotoKitty can't read for {paths}. Those settings are back to their defaults; the rest of your preferences loaded.",
     );
     // Notices keep their English source and are translated when drawn.
     let id = crate::notices::post(app, title, vec![line.into()], false, None);

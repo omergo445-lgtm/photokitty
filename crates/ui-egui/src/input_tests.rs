@@ -616,7 +616,7 @@ fn alt_scroll_zooms_in_steps_around_the_pointer() {
 #[test]
 fn animated_alt_scroll_zoom_still_lands_on_one_step_around_the_pointer() {
     let mut h = harness();
-    assert!(h.state().session.prefs().general.animated_zoom, "on by default");
+    h.state_mut().session.edit_prefs(|p| p.general.animated_zoom = true);
     let r = h.state().last_canvas_rect;
     let p = pos2(r.center().x + 120.0, r.center().y - 70.0);
     h.hover_at(p);

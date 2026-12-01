@@ -21,6 +21,39 @@ pub(crate) fn toolbar_width(pro: bool, double: bool) -> f32 {
 pub(crate) const TOOL_SECTIONS: &[&[&[Tool]]] = &[
     &[&[Tool::Move, Tool::Artboard]],
     &[
+        &[Tool::Resize],
+        &[Tool::RotateRing],
+        &[Tool::SkewShear],
+        &[Tool::CornerPin],
+        &[Tool::MirrorAxis],
+        &[Tool::StepRepeat],
+        &[Tool::SpotlightCone],
+        &[Tool::SunburstGlow],
+        &[Tool::TiltShiftBand],
+        &[Tool::RadialBokeh],
+        &[Tool::SkyGradFilter],
+        &[Tool::PixelateBox],
+        &[Tool::BlurRedactBox],
+        &[Tool::MagnifierCallout],
+        &[Tool::CalloutArrow],
+        &[Tool::StepBadge],
+        &[Tool::CornerRounder],
+        &[Tool::DropShadowPin],
+        &[Tool::PolaroidMargin],
+        &[Tool::SplitCompareStamp],
+        &[Tool::SocialAspectFrame],
+        &[Tool::GreyCardBalance],
+        &[Tool::ColorSplashPin],
+        &[Tool::ExposureZone],
+        &[Tool::SpotZapper],
+        &[Tool::HorizonLeveler],
+        &[Tool::HalftoneBox],
+        &[Tool::NeonTubeFrame],
+        &[Tool::FloorReflection],
+        &[Tool::CaptionBanner],
+        &[Tool::SeamlessOffset],
+    ],
+    &[
         &[Tool::RectMarquee, Tool::EllipseMarquee, Tool::SingleRowMarquee, Tool::SingleColumnMarquee],
         &[Tool::Lasso, Tool::PolygonLasso, Tool::MagneticLasso],
         &[Tool::ObjectSelection, Tool::QuickSelection, Tool::MagicWand],
@@ -289,6 +322,7 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
             .show(ui, |ui| {
                 // Pro has no group dividers, so its two columns fill every row across groups.
                 let sections: Vec<Vec<(usize, Vec<Tool>)>> = if t.pro { vec![sections.into_iter().flatten().collect()] } else { sections };
+                let mut active_tool_rect: Option<Rect> = None;
                 for (si, section) in sections.iter().enumerate() {
                     // Photoshop 2026 draws one uninterrupted column (no group dividers).
                     if si > 0 && !t.pro {
@@ -309,6 +343,9 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                                     None => tl!(tool.label()).to_string(),
                                 };
                                 let resp = icons::button_with_icon_size_tip(ui, icons::tool_icon(tool), bx, toolbar_icon_size(bx, t.pro), sel, &tip, tool_tips);
+                                if sel {
+                                    active_tool_rect = Some(resp.rect);
+                                }
                                 if slot.len() > 1 {
                                     paint_toolbar_flyout_indicator(ui, &t, &resp, side);
                                 }
@@ -386,8 +423,10 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                                 if reclicked {
                                     ui.data_mut(|d| d.remove::<(egui::Id, Rect)>(flyout_id));
                                 } else if slot.len() > 1 && (resp.secondary_clicked() || long_press || drag_open) {
+                                    let now = ui.input(|i| i.time);
                                     ui.data_mut(|d| {
                                         d.insert_temp(flyout_id, (key, resp.rect));
+                                        d.insert_temp(key.with("flyout-opened-at"), now);
                                         if long_press || drag_open {
                                             d.insert_temp(held_id, key);
                                         }
@@ -401,15 +440,35 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                                 if let Some((open_key, anchor)) = ui.data(|d| d.get_temp::<(egui::Id, Rect)>(flyout_id))
                                     && open_key == key
                                 {
+                                    // Smooth 120ms cubic-out flyout entrance transition (#6).
+                                    let now = ui.input(|i| i.time);
+                                    let opened_at = ui.data(|d| d.get_temp::<f64>(key.with("flyout-opened-at"))).unwrap_or(now - 1.0);
+                                    let raw_t = ((now - opened_at) / 0.12).clamp(0.0, 1.0) as f32;
+                                    let ease = 1.0 - (1.0 - raw_t).powi(3);
+                                    if raw_t < 1.0 {
+                                        ui.ctx().request_repaint();
+                                    }
+                                    let slide = (1.0 - ease) * 6.0;
                                     // Beside the tool, towards the canvas.
                                     let (pivot, pos) = if side == ToolbarSide::Right {
-                                        (egui::Align2::RIGHT_TOP, anchor.left_top() - vec2(6.0, 0.0))
+                                        (egui::Align2::RIGHT_TOP, anchor.left_top() - vec2(6.0 - slide, 0.0))
                                     } else {
-                                        (egui::Align2::LEFT_TOP, anchor.right_top() + vec2(6.0, 0.0))
+                                        (egui::Align2::LEFT_TOP, anchor.right_top() + vec2(6.0 - slide, 0.0))
                                     };
                                     let area =
                                         egui::Area::new(key.with("flyout")).order(egui::Order::Foreground).pivot(pivot).fixed_pos(pos).show(ui.ctx(), |ui| {
                                             egui::Frame::popup(ui.style()).show(ui, |ui| {
+                                                // Animated #31a1f3 top highlight bar on flyout open.
+                                                let top_bar = ui.max_rect();
+                                                let half_w = top_bar.width() * 0.5 * ease;
+                                                ui.painter().rect_filled(
+                                                    Rect::from_min_max(
+                                                        pos2(top_bar.center().x - half_w, top_bar.top() - 4.0),
+                                                        pos2(top_bar.center().x + half_w, top_bar.top() - 2.0),
+                                                    ),
+                                                    1.0,
+                                                    crate::photokitty_hud::ACCENT_BLUE,
+                                                );
                                                 let label_w = slot
                                                     .iter()
                                                     .map(|it| {
@@ -422,14 +481,15 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                                                 let fw = (label_w + 42.0 + 40.0).max(180.0);
                                                 for &item in slot.iter() {
                                                     let (r, ir) = ui.allocate_exact_size(vec2(fw, 26.0), Sense::click());
-                                                    if ir.hovered() {
-                                                        ui.painter().rect_filled(r, 3.0, t.hover);
+                                                    let hover_t = ui.ctx().animate_bool_with_time(ir.id.with("pk-fly-hover"), ir.hovered(), 0.10);
+                                                    if hover_t > 0.01 {
+                                                        ui.painter().rect_filled(r, 3.0, t.hover.gamma_multiply(hover_t));
                                                     }
                                                     if item == tool {
                                                         ui.painter().rect_filled(
                                                             Rect::from_center_size(pos2(r.left() + 8.0, r.center().y), vec2(4.0, 4.0)),
-                                                            0.0,
-                                                            t.text,
+                                                            1.0,
+                                                            crate::photokitty_hud::ACCENT_BLUE,
                                                         );
                                                     }
                                                     icons::paint(
@@ -481,6 +541,14 @@ pub fn toolbar(app: &mut PhotocraftApp, ui: &mut egui::Ui) {
                             }
                         });
                     }
+                }
+                // Gliding active-tool #31a1f3 indicator pill (#1).
+                if let Some(target_r) = active_tool_rect {
+                    let target_x = if side == ToolbarSide::Right { target_r.right() + 1.5 } else { target_r.left() - 1.5 };
+                    let pill_x = ui.ctx().animate_value_with_time(egui::Id::unique("pk-toolbar-pill-x"), target_x, 0.14);
+                    let pill_y = ui.ctx().animate_value_with_time(egui::Id::unique("pk-toolbar-pill-y"), target_r.center().y, 0.14);
+                    let pill = Rect::from_center_size(pos2(pill_x, pill_y), vec2(3.0, (target_r.height() * 0.62).clamp(12.0, 20.0)));
+                    ui.painter().rect_filled(pill, 2.0, crate::photokitty_hud::ACCENT_BLUE);
                 }
                 let more = icons::button(ui, "ellipsis", bx, false, tl!("Edit Toolbar…"));
                 if more.clicked()

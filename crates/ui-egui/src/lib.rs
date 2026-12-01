@@ -13,8 +13,8 @@
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.photocraft.png")),
-    accent: Some([0x2f, 0x7b, 0xf5]),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.photokitty.PhotoKitty.png")),
+    accent: Some([0x31, 0xa1, 0xf3]),
     ..craft_update::suite::PHOTOCRAFT
 };
 
@@ -50,6 +50,7 @@ pub mod monitor_status;
 pub mod notices;
 pub mod os_window;
 pub mod panels;
+pub mod photokitty_hud;
 pub mod preset_files_ui;
 pub mod proxy;
 pub mod render_path;
@@ -314,7 +315,9 @@ use tools::paint_picker;
 use tools::path_components;
 pub use tools::perspective_crop_ui;
 pub use tools::perspective_ui;
+pub use tools::photokitty_tools;
 pub use tools::puppet_ui;
+pub use tools::resize_tool;
 pub use tools::retouch_ui;
 pub use tools::shape_bounds_box;
 use tools::shape_gradient_ui;

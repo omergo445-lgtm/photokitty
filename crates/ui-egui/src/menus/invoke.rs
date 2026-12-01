@@ -217,6 +217,9 @@ fn invoke_shell_commands(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str,
     if let Some(r) = crate::view_cmds::invoke(app, ctx, id, params) {
         return Some(r);
     }
+    if let Some(r) = crate::photokitty_hud::invoke(app, ctx, id, params) {
+        return Some(r);
+    }
     // Liquify dialog, Puppet Warp and Perspective Warp modes (and their control params).
     if let Some(r) = crate::distort_ui::menu(app, ctx, id, params) {
         return Some(r);
@@ -820,7 +823,9 @@ fn invoke_window_command(app: &mut PhotocraftApp, ctx: &egui::Context, id: &str)
         | "window.theme.breezeLight"
         | "window.theme.breezeDark"
         | "window.theme.softLight"
-        | "window.theme.softDark" => {
+        | "window.theme.softDark"
+        | "window.theme.kittyLight"
+        | "window.theme.kittyDark" => {
             let theme = crate::theme::ThemeKind::from_name(&id["window.theme.".len()..]).unwrap_or_default();
             app.set_theme(ctx, theme);
             Some(Ok(Value::Null))

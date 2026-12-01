@@ -44,6 +44,9 @@ pub fn is_enabled(app: &PhotocraftApp, id: &str) -> bool {
     if let Some(e) = crate::view_cmds::is_enabled(app, id) {
         return e;
     }
+    if let Some(e) = crate::photokitty_hud::is_enabled(app, id) {
+        return e;
+    }
     if let Some(e) = crate::plugin_ui::is_enabled(app, id) {
         return e;
     }
@@ -133,6 +136,9 @@ pub(super) fn checked(app: &PhotocraftApp, id: &str) -> Option<bool> {
         return Some(if name == "system" { auto } else { !auto && crate::theme::ThemeKind::from_name(name) == Some(app.ui.theme) });
     }
     if let Some(c) = crate::view_cmds::checked(app, id) {
+        return Some(c);
+    }
+    if let Some(c) = crate::photokitty_hud::checked(app, id) {
         return Some(c);
     }
     if let Some(c) = crate::analysis_ui::checked(app, id).or_else(|| crate::workspace_ui::checked(app, id)).or_else(|| crate::file_ui::checked(app, id)) {

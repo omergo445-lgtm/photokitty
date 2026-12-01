@@ -14,7 +14,6 @@ const MAX_SVG_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Editor {
-    VectorCraft,
     Illustrator,
     Program,
     Internal,
@@ -122,9 +121,10 @@ pub(crate) fn intercept(app: &mut PhotocraftApp, id: &str, params: &Value) -> Op
         }
         let fingerprint = exported.get("fingerprint").filter(|v| !v.is_null()).cloned().ok_or("The SVG fingerprint is missing")?;
         let contents_id = exported.get("contentsId").filter(|v| !v.is_null()).cloned().ok_or("The Smart Object identity is missing")?;
+        let editor = if extension == "svg" { Editor::Internal } else { Editor::Program };
         app.smart_svg.pending = Some(Pending {
             target: Target { doc, layer, contents_id, fingerprint, svg: Arc::new(svg), extension, size },
-            editor: Editor::VectorCraft,
+            editor,
             program: None,
         });
         Ok(json!({"deferred": true}))
@@ -187,7 +187,6 @@ fn confirm(app: &mut PhotocraftApp) -> Result<Value, String> {
         return Err("Close a document or stop an SVG editor session before starting another (limit: 8)".into());
     }
     let editor = match pending.editor {
-        Editor::VectorCraft => ExternalSvgEditor::VectorCraft,
         Editor::Illustrator => ExternalSvgEditor::Illustrator,
         Editor::Program => ExternalSvgEditor::Program(pending.program.ok_or("Choose an editor executable first")?),
         Editor::Internal => return Err("Invalid SVG editor choice".into()),
@@ -281,10 +280,9 @@ pub(crate) fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             ));
         }
         for (choice, label) in [
-            (Editor::VectorCraft, "VectorCraft"),
             (Editor::Illustrator, "Adobe Illustrator"),
             (Editor::Program, "Other application"),
-            (Editor::Internal, "PhotoCraft (internal editor)"),
+            (Editor::Internal, "PhotoKitty (internal editor)"),
         ] {
             // The desktop shell discovers Illustrator installations only on Windows and macOS.
             if choice == Editor::Illustrator && !cfg!(any(windows, target_os = "macos")) {
@@ -303,9 +301,9 @@ pub(crate) fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
         ui.add_space(8.0);
         ui.label(
             egui::RichText::new(tr(if pending.target.extension == "svg" {
-                "Save to the opened SVG file. Each saved change becomes one undo step in PhotoCraft."
+                "Save to the opened SVG file. Each saved change becomes one undo step in PhotoKitty."
             } else {
-                "Save to the opened original-format file. Each saved change becomes one undo step in PhotoCraft."
+                "Save to the opened original-format file. Each saved change becomes one undo step in PhotoKitty."
             }))
             .small()
             .color(tokens.text_dim),

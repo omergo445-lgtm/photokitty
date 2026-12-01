@@ -174,36 +174,31 @@ fn button_impl_h(ui: &mut Ui, label: &str, min_width: f32, height: Option<f32>, 
         let r = if t.pro { h / 2.0 } else { t.radius_sm } + 2.0;
         ui.painter().rect_stroke(rect.expand(2.0), r, Stroke::new(2.0, t.accent), StrokeKind::Outside);
     }
+    let down = resp.is_pointer_button_down_on();
+    let hov = ui.ctx().animate_bool_with_time(resp.id.with("hov"), resp.hovered(), 0.14);
+    let press = ui.ctx().animate_bool_with_time(resp.id.with("press"), down, 0.08);
     if t.pro {
         // Spectrum buttons: fully rounded; primary = filled accent, secondary = outline.
-        let down = resp.is_pointer_button_down_on();
         let r = h / 2.0;
         if primary {
-            let fill = if down {
-                bg.gamma_multiply(0.8)
-            } else if resp.hovered() {
-                bg.gamma_multiply(0.9)
-            } else {
-                bg
-            };
+            let hov_fill = bg.lerp_to_gamma(bg.gamma_multiply(0.9), hov);
+            let fill = hov_fill.lerp_to_gamma(bg.gamma_multiply(0.8), press);
             ui.painter().rect_filled(rect, r, fill);
         } else {
-            if resp.hovered() || down {
-                ui.painter().rect_filled(rect, r, t.hover);
+            let active_t = hov.max(press);
+            if active_t > 0.001 {
+                ui.painter().rect_filled(rect, r, Color32::TRANSPARENT.lerp_to_gamma(t.hover, active_t));
             }
-            ui.painter().rect_stroke(rect, r, Stroke::new(1.5, if resp.hovered() { t.text } else { t.text_dim }), StrokeKind::Inside);
+            let border_col = t.text_dim.lerp_to_gamma(t.text, hov);
+            ui.painter().rect_stroke(rect, r, Stroke::new(1.5, border_col), StrokeKind::Inside);
         }
         ui.painter().galley(rect.center() - galley.size() / 2.0, galley, fg);
         return resp;
     }
-    let fill = if resp.is_pointer_button_down_on() {
-        bg.gamma_multiply(0.85)
-    } else if resp.hovered() {
-        if primary { bg.gamma_multiply(0.93) } else { t.hover }
-    } else {
-        bg
-    };
-    surface(ui, rect, fill, !resp.is_pointer_button_down_on());
+    let target_hov = if primary { bg.gamma_multiply(0.93) } else { t.hover };
+    let hov_fill = bg.lerp_to_gamma(target_hov, hov);
+    let fill = hov_fill.lerp_to_gamma(bg.gamma_multiply(0.85), press);
+    surface(ui, rect, fill, !down);
     if !t.bevel && !primary {
         ui.painter().rect_stroke(rect, t.radius_sm, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
     }

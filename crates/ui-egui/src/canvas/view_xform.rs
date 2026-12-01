@@ -23,13 +23,14 @@ impl ViewXform {
         let v = app.ui.views.get(app.session.active_index()?)?;
         let (zoom, center) =
             if v.zoom_animating && app.session.prefs().general.animated_zoom { v.display_camera.unwrap_or((v.zoom, v.center)) } else { (v.zoom, v.center) };
+        let rotation = if v.rotation_animating { v.display_rotation.unwrap_or(v.rotation) } else { v.rotation };
         Some(
             Self {
                 rect: crate::rulers::content_rect(app, app.last_canvas_rect),
                 zoom: zoom / app.canvas_ppp(),
                 center,
                 flip: app.ui.view.flip_horizontal,
-                rotation: v.rotation,
+                rotation,
                 aspect: app.ui.view.display_aspect(),
             }
             .pixel_aligned_for(app, app.canvas_ppp()),
@@ -191,9 +192,9 @@ pub(super) fn animated_view(view: &mut View, xf: ViewXform, ppp: f32, animated_z
             view.zoom_transition = Some(crate::state::ZoomTransition { from: view.display_camera.unwrap_or(target), target, started: time });
         }
         if let Some(a) = view.zoom_transition {
-            let elapsed = (time - a.started) / 0.22;
+            let elapsed = (time - a.started) / 0.18;
             let t = if elapsed.is_finite() { elapsed.clamp(0.0, 1.0) as f32 } else { 1.0 };
-            let ease = t * t * (3.0 - 2.0 * t);
+            let ease = 1.0 - (1.0 - t).powi(3);
             let lerp = |from: f32, to: f32| from + (to - from) * ease;
             shown.zoom = lerp(a.from.0, target.0);
             shown.center = [lerp(a.from.1[0], target.1[0]), lerp(a.from.1[1], target.1[1])];
@@ -216,6 +217,30 @@ pub(super) fn animated_view(view: &mut View, xf: ViewXform, ppp: f32, animated_z
         view.zoom_transition = None;
     }
     view.display_camera = Some((shown.zoom, shown.center));
+
+    // Smooth discrete canvas rotation animation (#7) along shortest angular arc (180ms cubic-out).
+    let target_rot = crate::rotate_view::wrap_deg(view.rotation);
+    if view.rotation_animating {
+        if view.rotation_transition.is_none_or(|(_, tr, _)| (tr - target_rot).abs() > 1e-4) {
+            let from_rot = view.display_rotation.unwrap_or(target_rot);
+            view.rotation_transition = Some((from_rot, target_rot, time));
+        }
+        if let Some((from_rot, tr, started)) = view.rotation_transition {
+            let elapsed = (time - started) / 0.18;
+            let t = if elapsed.is_finite() { elapsed.clamp(0.0, 1.0) as f32 } else { 1.0 };
+            let ease = 1.0 - (1.0 - t).powi(3);
+            let shortest_delta = crate::rotate_view::wrap_deg(tr - from_rot);
+            shown.rotation = crate::rotate_view::wrap_deg(from_rot + shortest_delta * ease);
+            if t >= 1.0 {
+                view.rotation_animating = false;
+            }
+        }
+    }
+    if !view.rotation_animating {
+        shown.rotation = target_rot;
+        view.rotation_transition = None;
+    }
+    view.display_rotation = Some(shown.rotation);
     shown
 }
 

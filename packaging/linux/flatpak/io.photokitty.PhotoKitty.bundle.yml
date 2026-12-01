@@ -1,0 +1,29 @@
+id: io.photokitty.PhotoKitty
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: photokitty
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --share=network
+  - --device=dri
+  - --socket=cups
+  - --system-talk-name=org.freedesktop.Avahi
+  - --filesystem=~/.cups:ro
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-documents
+modules:
+  - name: photokitty
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 photokitty /app/bin/photokitty
+      - if [ -x photocraft-cli ]; then install -Dm755 photocraft-cli /app/bin/photokitty-cli; fi
+      - install -Dm644 share/applications/io.photokitty.PhotoKitty.desktop /app/share/applications/io.photokitty.PhotoKitty.desktop
+      - install -Dm644 share/mime/packages/io.photokitty.PhotoKitty.xml /app/share/mime/packages/io.photokitty.PhotoKitty.xml
+      - install -Dm644 share/metainfo/io.photokitty.PhotoKitty.metainfo.xml /app/share/metainfo/io.photokitty.PhotoKitty.metainfo.xml
+      - mkdir -p /app/share/icons && cp -R share/icons/hicolor /app/share/icons/
+    sources:
+      - type: dir
+        path: stage

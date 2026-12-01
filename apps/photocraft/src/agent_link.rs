@@ -71,7 +71,7 @@ fn apply(running: &mut Option<Running>, dir: Option<&Path>, integrations: &Integ
     }
     let Some(dir) = dir else {
         out.stopped = running.take().is_some();
-        out.status.error = Some("Agents can't connect: PhotoCraft has no settings folder (no home folder).".into());
+        out.status.error = Some("Agents can't connect: PhotoKitty has no settings folder (no home folder).".into());
         return out;
     };
     if running.as_ref().is_none_or(|r| r.port_pref != integrations.control_port) {
@@ -111,13 +111,10 @@ fn apply(running: &mut Option<Running>, dir: Option<&Path>, integrations: &Integ
     out
 }
 
-/// How often [`launcher_watch`] looks at the ArtCraft Launcher's files.
+/// How often [`launcher_watch`] checks external agent flags.
 const LAUNCHER_POLL: std::time::Duration = std::time::Duration::from_secs(2);
 
-/// Whether the ArtCraft Launcher turned agents on for every Craft app
-/// ([`agent_link::launcher_allows_agents`]), watched on its own thread so the UI can ask every
-/// frame without touching the disk. A change wakes the UI, which then starts or stops the
-/// connection. Without a thread (one couldn't be started) the answer stays what it was at launch.
+/// Watches external agent flags on its own thread so the UI can query them without blocking.
 pub fn launcher_watch(ctx: &egui::Context) -> Box<dyn Fn() -> bool> {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -128,13 +125,13 @@ pub fn launcher_watch(ctx: &egui::Context) -> Box<dyn Fn() -> bool> {
             std::thread::sleep(LAUNCHER_POLL);
             let now = agent_link::launcher_allows_agents();
             if seen.swap(now, Ordering::Relaxed) != now {
-                log::info!("ArtCraft Launcher: agents {}", if now { "on" } else { "off" });
+                log::info!("External agent switch: {}", if now { "on" } else { "off" });
                 ctx.request_repaint();
             }
         }
     });
     if let Err(e) = started {
-        log::warn!("couldn't watch the ArtCraft Launcher's agents switch: {e}");
+        log::warn!("couldn't watch external agent switch: {e}");
     }
     Box::new(move || on.load(Ordering::Relaxed))
 }

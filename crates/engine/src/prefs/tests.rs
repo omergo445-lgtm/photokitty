@@ -25,7 +25,7 @@ fn session() -> Session {
 #[test]
 fn defaults_match_photoshop() {
     let p = Preferences::default();
-    assert_eq!(p.performance.history_states, 50);
+    assert_eq!(p.performance.history_states, 30);
     assert_eq!(p.guides_grid_and_slices.subdivisions, 4);
     assert_eq!(p.guides_grid_and_slices.guide_color, "#4affff");
     assert_eq!(p.transparency_and_gamut.colors(), [[255, 255, 255], [204, 204, 204]]);
@@ -198,7 +198,7 @@ fn favorite_themes_persist_and_reject_invalid_lists() {
 #[test]
 fn get_set_reset_by_path() {
     let mut s = session();
-    assert_eq!(s.execute("prefs.get", json!({"path": "performance.historyStates"})).unwrap(), json!(50));
+    assert_eq!(s.execute("prefs.get", json!({"path": "performance.historyStates"})).unwrap(), json!(30));
     s.execute("prefs.set", json!({"path": "performance.historyStates", "value": 3})).unwrap();
     assert_eq!(s.prefs().performance.history_states, 3);
     // Applied to open documents: only three undo steps remain.
@@ -214,8 +214,8 @@ fn get_set_reset_by_path() {
     s.execute("file.new", json!({"width": 8, "height": 8})).unwrap();
     assert_eq!(s.active().unwrap().history.max_states, 3);
     s.execute("prefs.reset", json!({"path": "performance"})).unwrap();
-    assert_eq!(s.prefs().performance.history_states, 50);
-    assert_eq!(s.active().unwrap().history.max_states, 50);
+    assert_eq!(s.prefs().performance.history_states, 30);
+    assert_eq!(s.active().unwrap().history.max_states, 30);
 }
 
 #[test]
@@ -356,7 +356,7 @@ fn json_round_trip_tolerates_unknown_and_missing_keys() {
     let mut u = Session::new();
     u.load_prefs_json(r#"{"general": {"beepWhenDone": true, "futureThing": 1}, "someNewSection": {}}"#).unwrap();
     assert!(u.prefs().general.beep_when_done);
-    assert_eq!(u.prefs().performance.history_states, 50);
+    assert_eq!(u.prefs().performance.history_states, 30);
     assert!(u.load_prefs_json("not json").is_err());
 }
 

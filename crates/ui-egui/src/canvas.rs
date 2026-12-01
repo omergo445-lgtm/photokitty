@@ -1790,9 +1790,13 @@ fn paint_primary_overlays(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut
         }
     }
     crate::artboard_tool::draw_overlay(app, painter, xf);
+    crate::resize_tool::draw_overlay(app, painter, xf, response.hover_pos());
+    crate::photokitty_tools::draw_overlay(app, painter, xf, response.hover_pos());
     // Snap lines last: over the transform preview's pixels and the other overlays, which would
     // otherwise hide where the moving content lines up.
     crate::snap_ui::draw(app, painter, xf);
+
+    crate::photokitty_hud::paint_canvas_overlays(app, ui, ctx, painter, xf, idx, xf.rect, edge_rect);
 
     draw_canvas_tool_cursor(app, ui, input, resizing);
 }
@@ -1889,6 +1893,12 @@ fn draw_canvas_tool_cursor(app: &mut PhotocraftApp, ui: &mut egui::Ui, input: &C
     } else if let Some(c) = response.hover_pos().filter(|_| tool == Tool::Frame).and_then(|p| crate::frame_tool::cursor(app, xf.to_doc(p))) {
         ui.ctx().set_cursor_icon(c);
     } else if let Some(c) = response.hover_pos().filter(|_| tool == Tool::Artboard).and_then(|p| crate::artboard_tool::cursor(app, xf, xf.to_doc(p))) {
+        ui.ctx().set_cursor_icon(c);
+    } else if let Some(c) = response.hover_pos().filter(|_| tool == Tool::Resize).and_then(|p| crate::resize_tool::cursor(app, xf, xf.to_doc(p))) {
+        ui.ctx().set_cursor_icon(c);
+    } else if let Some(c) =
+        response.hover_pos().filter(|_| tool.is_photokitty_gizmo()).and_then(|p| crate::photokitty_tools::cursor(app, xf, xf.to_doc(p)))
+    {
         ui.ctx().set_cursor_icon(c);
     } else if let Some((p, c)) = response.hover_pos().filter(|_| tool == Tool::Crop).and_then(|p| Some((p, crate::crop_ui::cursor(app, xf.to_doc(p))?))) {
         ui.ctx().set_cursor_icon(c);
@@ -2419,6 +2429,7 @@ pub fn canvas_view(app: &mut PhotocraftApp, ui: &mut egui::Ui, idx: usize, rect:
     if direct_input {
         view.zoom_animating = false;
         view.zoom_anchor = None;
+        view.rotation_animating = false;
     }
     let doc = app.session.documents()[idx].doc.clone();
     let size = [doc.size.width, doc.size.height];
@@ -2433,11 +2444,13 @@ pub fn canvas_view(app: &mut PhotocraftApp, ui: &mut egui::Ui, idx: usize, rect:
     if primary && let Some(stored) = app.ui.views.get_mut(idx) {
         stored.zoom_animating = view.zoom_animating;
         stored.display_camera = view.display_camera;
+        stored.rotation_animating = view.rotation_animating;
+        stored.display_rotation = view.display_rotation;
     }
-    if view.zoom_animating {
+    if view.zoom_animating || view.rotation_animating {
         ctx.request_repaint();
     }
-    let xf = ViewXform { zoom: display_view.zoom / ppp, center: display_view.center, ..target_xf }.pixel_aligned_for(app, ppp);
+    let xf = ViewXform { zoom: display_view.zoom / ppp, center: display_view.center, rotation: display_view.rotation, ..target_xf }.pixel_aligned_for(app, ppp);
     let pixel_grid = app.ui.view.shows(app.ui.view.show.pixel_grid);
     let response = ui.allocate_rect(rect, Sense::click_and_drag());
     crate::paint_mouse::track_right_press(&response);

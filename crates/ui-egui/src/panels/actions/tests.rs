@@ -83,7 +83,7 @@ fn repeated_factory_rows_select_and_play_independently() {
     let displayed = display_order(&rows, &[], &app.session.actions.set_rows);
     assert!(matches!(&displayed[0], PanelRow::Set(Folder { slot: Some(0), .. }, 2)));
     assert!(matches!(&displayed[3], PanelRow::Set(Folder { slot: Some(1), .. }, 2)));
-    app.ui.actions.selected_set = Some("PhotoCraft Basics".into());
+    app.ui.actions.selected_set = Some("PhotoKitty Basics".into());
     app.ui.actions.selected_set_slot = Some(1);
     app.ui.actions.slot_revision = app.session.actions.set_rows_revision;
     assert_eq!(playback_targets(&app), [2, 3]);
@@ -512,7 +512,7 @@ fn bulk_load_keeps_selection_order_and_earlier_warnings_and_errors() {
     {
         assert!(app.ui.status.contains(part), "{part}: {}", app.ui.status);
     }
-    assert!(!app.ui.status.contains("PhotoCraft equivalent"), "{}", app.ui.status);
+    assert!(!app.ui.status.contains("PhotoKitty equivalent"), "{}", app.ui.status);
 }
 
 /// Load `files` (name, bytes) in one Load Actions… selection and return the status bar text.
@@ -3480,7 +3480,7 @@ fn bulk_load_summary_counts_unsupported_steps_of_surviving_sets() {
     a.actions[0].items[0].event = craft_psd::atn::AtnEvent::Code(*b"Xxxx");
     let files = vec![("a.atn".into(), craft_psd::atn::write(&a).unwrap()), ("b.atn".into(), action_set_bytes("Set B", "B"))];
     let status = bulk_load_status(&mut app, files);
-    assert!(status.contains("1 step has no PhotoCraft equivalent yet"), "{status}");
+    assert!(status.contains("1 step has no PhotoKitty equivalent yet"), "{status}");
     assert!(!app.ui.status_error, "{status}");
     // Both sets stay loaded: the unsupported step is counted for one that is in the panel.
     let names: Vec<&str> = app.session.actions.list.iter().map(|a| a.name.as_str()).collect();

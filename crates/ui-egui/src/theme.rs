@@ -52,10 +52,14 @@ pub enum ThemeKind {
     SoftDark,
     /// A low-contrast light theme: pale violet-grey surfaces, softened dark text and a periwinkle accent.
     SoftLight,
+    /// PhotoKitty signature dark theme: deep obsidian-plum Pro surfaces with rose-violet accents.
+    KittyDark,
+    /// PhotoKitty signature light theme: warm pearl-rose Pro surfaces with berry-violet accents.
+    KittyLight,
 }
 
 impl ThemeKind {
-    pub const ALL: [ThemeKind; 14] = [
+    pub const ALL: [ThemeKind; 16] = [
         ThemeKind::Pro,
         ThemeKind::ProMedium,
         ThemeKind::ProLightGray,
@@ -70,6 +74,8 @@ impl ThemeKind {
         ThemeKind::BreezeDark,
         ThemeKind::SoftDark,
         ThemeKind::SoftLight,
+        ThemeKind::KittyDark,
+        ThemeKind::KittyLight,
     ];
     pub fn label(self) -> &'static str {
         match self {
@@ -87,6 +93,8 @@ impl ThemeKind {
             ThemeKind::BreezeDark => "Breeze Dark",
             ThemeKind::SoftDark => "Soft Dark",
             ThemeKind::SoftLight => "Soft Light",
+            ThemeKind::KittyDark => "Kitty (Dark)",
+            ThemeKind::KittyLight => "Kitty (Light)",
         }
     }
     /// The canonical name: `ui.set {theme}` accepts it and the Window › Theme commands are
@@ -107,11 +115,13 @@ impl ThemeKind {
             ThemeKind::BreezeDark => "breezeDark",
             ThemeKind::SoftDark => "softDark",
             ThemeKind::SoftLight => "softLight",
+            ThemeKind::KittyDark => "kittyDark",
+            ThemeKind::KittyLight => "kittyLight",
         }
     }
-    /// Photoshop-grammar layout (tab strips, flat panels): the four Pro brightness levels.
+    /// Photoshop-grammar layout (tab strips, flat panels): the four Pro brightness levels plus Kitty.
     pub fn is_pro(self) -> bool {
-        matches!(self, ThemeKind::Pro | ThemeKind::ProMedium | ThemeKind::ProLightGray | ThemeKind::ProLight)
+        matches!(self, ThemeKind::Pro | ThemeKind::ProMedium | ThemeKind::ProLightGray | ThemeKind::ProLight | ThemeKind::KittyDark | ThemeKind::KittyLight)
     }
     /// Whether this theme belongs to the dark appearance family.
     pub fn is_dark(self) -> bool {
@@ -124,6 +134,7 @@ impl ThemeKind {
                 | ThemeKind::AdwaitaDark
                 | ThemeKind::BreezeDark
                 | ThemeKind::SoftDark
+                | ThemeKind::KittyDark
         )
     }
     /// Whether this theme belongs to the light appearance family.
@@ -150,6 +161,8 @@ impl ThemeKind {
             "breezedark" | "kdedark" | "plasmadark" => Some(ThemeKind::BreezeDark),
             "softdark" => Some(ThemeKind::SoftDark),
             "softlight" => Some(ThemeKind::SoftLight),
+            "kittydark" | "kitty" | "photokitty" => Some(ThemeKind::KittyDark),
+            "kittylight" => Some(ThemeKind::KittyLight),
             _ => None,
         }
     }
@@ -761,6 +774,86 @@ impl Tokens {
                 caption_close_text: Color32::from_rgb(253, 246, 227),
                 scrim: Color32::from_black_alpha(110),
             },
+            ThemeKind::KittyDark => Tokens {
+                kind,
+                chrome: Color32::from_rgb(24, 27, 33),
+                canvas: Color32::from_rgb(16, 18, 22),
+                canvas_dot: Color32::from_rgb(26, 30, 36),
+                dock: Color32::from_rgb(20, 23, 28),
+                card: Color32::from_rgb(26, 30, 37),
+                card_border: Color32::from_rgb(36, 41, 50),
+                field: Color32::from_rgb(20, 23, 28),
+                field_border: Color32::from_rgb(48, 55, 66),
+                hover: Color32::from_rgb(36, 42, 52),
+                pressed: Color32::from_rgb(46, 54, 66),
+                text: Color32::from_rgb(238, 242, 246),
+                text_dim: Color32::from_rgb(172, 180, 192),
+                text_faint: Color32::from_rgb(116, 124, 138),
+                icon: Color32::from_rgb(208, 214, 224),
+                accent: Color32::from_rgb(49, 161, 243),
+                accent_soft: Color32::from_rgba_unmultiplied(49, 161, 243, 42),
+                accent_border: Color32::from_rgb(49, 161, 243),
+                accent_text: Color32::from_rgb(116, 196, 255),
+                separator: Color32::from_rgb(34, 39, 48),
+                shadow: Color32::from_black_alpha(150),
+                primary_bg: Color32::from_rgb(49, 161, 243),
+                primary_text: Color32::WHITE,
+                danger: Color32::from_rgb(240, 96, 96),
+                warning: Color32::from_rgb(240, 184, 84),
+                radius_sm: 3.0,
+                radius: 4.0,
+                radius_lg: 6.0,
+                bevel: false,
+                pro: true,
+                round_chips: false,
+                tab_strip: Color32::from_rgb(20, 23, 28),
+                row_selected: Color32::from_rgb(28, 52, 76),
+                histogram_bg: Color32::from_rgb(16, 18, 22),
+                histogram_level: 230,
+                caption_close: Color32::from_rgb(196, 43, 28),
+                caption_close_text: Color32::WHITE,
+                scrim: Color32::from_black_alpha(115),
+            },
+            ThemeKind::KittyLight => Tokens {
+                kind,
+                chrome: Color32::from_rgb(245, 247, 250),
+                canvas: Color32::from_rgb(226, 230, 236),
+                canvas_dot: Color32::from_rgb(208, 214, 222),
+                dock: Color32::from_rgb(238, 241, 246),
+                card: Color32::from_rgb(248, 250, 252),
+                card_border: Color32::from_rgb(218, 224, 232),
+                field: Color32::WHITE,
+                field_border: Color32::from_rgb(194, 202, 214),
+                hover: Color32::from_rgb(230, 236, 244),
+                pressed: Color32::from_rgb(214, 222, 234),
+                text: Color32::from_rgb(22, 26, 34),
+                text_dim: Color32::from_rgb(76, 84, 98),
+                text_faint: Color32::from_rgb(126, 134, 148),
+                icon: Color32::from_rgb(54, 62, 74),
+                accent: Color32::from_rgb(49, 161, 243),
+                accent_soft: Color32::from_rgba_unmultiplied(49, 161, 243, 38),
+                accent_border: Color32::from_rgb(49, 161, 243),
+                accent_text: Color32::from_rgb(18, 108, 184),
+                separator: Color32::from_rgb(220, 226, 234),
+                shadow: Color32::from_black_alpha(45),
+                primary_bg: Color32::from_rgb(49, 161, 243),
+                primary_text: Color32::WHITE,
+                danger: Color32::from_rgb(210, 60, 60),
+                warning: Color32::from_rgb(164, 96, 12),
+                radius_sm: 3.0,
+                radius: 4.0,
+                radius_lg: 6.0,
+                bevel: false,
+                pro: true,
+                round_chips: false,
+                tab_strip: Color32::from_rgb(238, 241, 246),
+                row_selected: Color32::from_rgb(212, 234, 252),
+                histogram_bg: Color32::from_gray(40),
+                histogram_level: 240,
+                caption_close: Color32::from_rgb(196, 43, 28),
+                caption_close_text: Color32::WHITE,
+                scrim: Color32::from_black_alpha(95),
+            },
         }
     }
 
@@ -1080,6 +1173,7 @@ pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
         s.spacing.menu_margin = egui::Margin::same(6);
         s.spacing.window_margin = egui::Margin::same(16);
         s.spacing.icon_width = 14.0;
+        s.animation_time = 0.14;
         s.visuals.indent_has_left_vline = false;
         s.interaction.tooltip_delay = TOOLTIP_DELAY;
         // Thin overlay scrollbars that appear on hover (Photoshop/macOS style).

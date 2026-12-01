@@ -83,17 +83,17 @@ pub(crate) fn paste_hint(app: &PhotocraftApp) -> String {
 /// fall back to, so the clipboard may hold an image all the same. Say so, and give the command
 /// that starts this install under XWayland, where the X11 clipboard works, when there is one.
 pub fn clipboard_unreadable(app: &mut PhotocraftApp) {
-    app.ui.status = tl!("Nothing to paste: PhotoCraft can't read the system clipboard here").into();
+    app.ui.status = tl!("Nothing to paste: PhotoKitty can't read the system clipboard here").into();
     app.ui.status_error = false;
     if app.ui.notices.iter().any(|notice| notice.title == CLIPBOARD_UNREADABLE) {
         return;
     }
     // English templates, translated when drawn, as in `wayland_file_drop_guidance`.
     let mut lines =
-        vec!["PhotoCraft can't reach the system clipboard in this session. On Wayland, a Flatpak sandbox hides the protocol that images from other apps are read through.".to_owned()];
+        vec!["PhotoKitty can't reach the system clipboard in this session. On Wayland, a Flatpak sandbox hides the protocol that images from other apps are read through.".to_owned()];
     let mut args = Vec::new();
     if let Some(command) = &app.services.xwayland_command {
-        lines.push("To paste from other apps, start PhotoCraft under XWayland: `{command}`".to_owned());
+        lines.push("To paste from other apps, start PhotoKitty under XWayland: `{command}`".to_owned());
         args.push(("command".to_owned(), command.clone()));
     }
     let id = post(app, CLIPBOARD_UNREADABLE, lines, false, None);
@@ -235,6 +235,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
         return;
     }
     let t = crate::theme::Tokens::get(ctx);
+    let now = ctx.input(|input| input.time);
     let mut dismiss_id = None;
     // Clear the status bar (~24 px) and leave the dock's edge some air.
     let area = egui::Area::new(egui::Id::unique("photocraft-notices"))
@@ -244,32 +245,57 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.set_max_width(360.0);
             for n in &app.ui.notices {
-                egui::Frame::NONE
-                    .fill(t.card)
-                    .stroke(egui::Stroke::new(1.0, if n.error { t.warning } else { t.card_border }))
-                    .corner_radius(t.radius)
-                    .inner_margin(egui::Margin::same(10))
-                    .shadow(egui::Shadow { offset: [0, 2], blur: 8, spread: 0, color: t.shadow })
-                    .show(ui, |ui| {
-                        ui.set_width(340.0);
-                        ui.horizontal(|ui| {
-                            let title = egui::RichText::new(n.text(&n.title)).strong().color(if n.error { t.warning } else { t.text });
-                            ui.add(egui::Label::new(title).wrap());
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                                if ui.add(egui::Button::new(egui::RichText::new("×").color(t.text_dim)).frame(false)).on_hover_text(tl!("Dismiss")).clicked() {
-                                    dismiss_id = Some(n.id);
-                                }
+                let opacity = if now > 0.0 {
+                    match n.shown_at {
+                        Some(s) => {
+                            let age = (now - s).max(0.0);
+                            if age < 0.18 {
+                                ctx.request_repaint();
+                                let p = (age / 0.18).clamp(0.0, 1.0) as f32;
+                                1.0 - (1.0 - p).powi(3)
+                            } else {
+                                1.0
+                            }
+                        }
+                        None => {
+                            ctx.request_repaint();
+                            0.15
+                        }
+                    }
+                } else {
+                    1.0
+                };
+                ui.scope(|ui| {
+                    if opacity < 1.0 {
+                        ui.set_opacity(opacity);
+                    }
+                    egui::Frame::NONE
+                        .fill(t.card)
+                        .stroke(egui::Stroke::new(1.0, if n.error { t.warning } else { t.card_border }))
+                        .corner_radius(t.radius)
+                        .inner_margin(egui::Margin::same(10))
+                        .shadow(egui::Shadow { offset: [0, 2], blur: 8, spread: 0, color: t.shadow })
+                        .show(ui, |ui| {
+                            ui.set_width(340.0);
+                            ui.horizontal(|ui| {
+                                let title = egui::RichText::new(n.text(&n.title)).strong().color(if n.error { t.warning } else { t.text });
+                                ui.add(egui::Label::new(title).wrap());
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                                    if ui.add(egui::Button::new(egui::RichText::new("×").color(t.text_dim)).frame(false)).on_hover_text(tl!("Dismiss")).clicked() {
+                                        dismiss_id = Some(n.id);
+                                    }
+                                });
                             });
+                            for line in n.lines.iter().take(MAX_LINES) {
+                                let line = n.text(line);
+                                ui.add(egui::Label::new(egui::RichText::new(format!("• {line}")).color(t.text_dim)).wrap());
+                            }
+                            if n.lines.len() > MAX_LINES {
+                                let text = crate::i18n::fmt(tl!("…and {n} more"), &[("n", &(n.lines.len() - MAX_LINES).to_string())]);
+                                ui.label(egui::RichText::new(text).color(t.text_faint));
+                            }
                         });
-                        for line in n.lines.iter().take(MAX_LINES) {
-                            let line = n.text(line);
-                            ui.add(egui::Label::new(egui::RichText::new(format!("• {line}")).color(t.text_dim)).wrap());
-                        }
-                        if n.lines.len() > MAX_LINES {
-                            let text = crate::i18n::fmt(tl!("…and {n} more"), &[("n", &(n.lines.len() - MAX_LINES).to_string())]);
-                            ui.label(egui::RichText::new(text).color(t.text_faint));
-                        }
-                    });
+                });
                 ui.add_space(6.0);
             }
         });
@@ -280,7 +306,6 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
         let i = &app.session.prefs().interface;
         (i.notification_auto_hide, f64::from(i.notification_duration_seconds.max(1)))
     };
-    let now = ctx.input(|input| input.time);
     let hovered = ctx.pointer_hover_pos().is_some_and(|p| area.response.rect.contains(p));
     // The frame the pointer leaves the stack starts a fresh delay, so time spent hovering never
     // counts towards the auto-hide (#2022).
@@ -313,7 +338,7 @@ mod tests {
     /// paste anyway, once while shown; a clipboard that simply holds no image stays a quiet no-op.
     #[test]
     fn unreadable_clipboard_paste_explains_the_sandbox() {
-        let command = "flatpak run --nosocket=wayland --socket=x11 ai.storyteller.photocraft";
+        let command = "flatpak run --nosocket=wayland --socket=x11 io.photokitty.PhotoKitty";
         let services = |unreadable: bool| Services {
             clipboard_get_image: Some(Box::new(move || if unreadable { Err("no clipboard backend".into()) } else { Ok(None) })),
             clipboard_unreadable: Some(Box::new(move || unreadable)),
@@ -326,7 +351,7 @@ mod tests {
             let r = crate::menus::invoke(&mut app, &ctx, "edit.paste", serde_json::json!({})).unwrap();
             assert_eq!(r["pasted"], serde_json::json!(false));
         }
-        assert_eq!(app.ui.status, "Nothing to paste: PhotoCraft can't read the system clipboard here");
+        assert_eq!(app.ui.status, "Nothing to paste: PhotoKitty can't read the system clipboard here");
         let shown: Vec<_> = app.ui.notices.iter().filter(|notice| notice.title == CLIPBOARD_UNREADABLE).collect();
         assert_eq!(shown.len(), 1, "a second paste doesn't stack another notice");
         let guidance = english(shown[0]);

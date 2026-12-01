@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.photokitty.PhotoKitty</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <name>PhotoKitty</name>
+  <summary>Fast, zero-lag native layered image and PSD editor</summary>
+  <developer id="io.photokitty">
+    <name>PhotoKitty</name>
+  </developer>
+  <description>
+    <p>
+      PhotoKitty is a fast, hardware-tuned native Rust image editor (based on
+      PhotoCraft) with layers, masks, adjustment layers, layer styles, type,
+      and brushes.
+    </p>
+    <ul>
+      <li>Open, edit and save layered PSD, PSB and .pcraft documents</li>
+      <li>Half-float Rgba16Float GPU compositor and low-latency drawing</li>
+      <li>Command-driven architecture with CLI and automation support</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.photokitty.PhotoKitty.desktop</launchable>
+  <icon type="stock">io.photokitty.PhotoKitty</icon>
+  <url type="homepage">https://github.com/storytold/photocraft</url>
+  <categories>
+    <category>Graphics</category>
+    <category>RasterGraphics</category>
+    <category>Photography</category>
+  </categories>
+  <keywords>
+    <keyword>photo</keyword>
+    <keyword>image editor</keyword>
+    <keyword>psd</keyword>
+    <keyword>layers</keyword>
+    <keyword>photokitty</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#31a1f3</color>
+    <color type="primary" scheme_preference="dark">#05283d</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">760</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>tablet</control>
+  </supports>
+  <provides>
+    <binary>photokitty</binary>
+    <mediatype>application/x-photocraft</mediatype>
+    <mediatype>image/x-paintnet</mediatype>
+    <mediatype>image/openraster</mediatype>
+    <mediatype>application/x-krita</mediatype>
+    <mediatype>image/vnd.adobe.photoshop</mediatype>
+    <mediatype>image/x-psb</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

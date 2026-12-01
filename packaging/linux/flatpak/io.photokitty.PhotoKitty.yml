@@ -1,0 +1,47 @@
+# From-source Flatpak manifest for PhotoKitty (requires vendored cargo-sources.json).
+# To generate a bundle immediately without flatpak-builder or vendored sources, use:
+#   packaging/linux/export-flatpak.sh
+id: io.photokitty.PhotoKitty
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: photokitty
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --share=network
+  - --device=dri
+  - --socket=cups
+  - --system-talk-name=org.freedesktop.Avahi
+  - --filesystem=~/.cups:ro
+  - --filesystem=xdg-pictures
+  - --filesystem=xdg-documents
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+modules:
+  - name: photokitty
+    buildsystem: simple
+    build-options:
+      env:
+        CARGO_HOME: /run/build/photokitty/cargo
+        CARGO_NET_OFFLINE: 'true'
+    build-commands:
+      - cargo --offline build --release --locked -p photocraft --bin photokitty
+      - install -Dm755 target/release/photokitty /app/bin/photokitty
+      - install -Dm644 packaging/linux/io.photokitty.PhotoKitty.desktop /app/share/applications/io.photokitty.PhotoKitty.desktop
+      - install -Dm644 packaging/linux/io.photokitty.PhotoKitty.mime.xml /app/share/mime/packages/io.photokitty.PhotoKitty.xml
+      - >-
+        version=$(awk '/^\[/{p=($0=="[workspace.package]");next} p&&$1=="version"{gsub(/[" ]/,"",$3);print $3;exit}' Cargo.toml);
+        install -d /app/share/metainfo;
+        sed -e "s/@VERSION@/$version/" -e "s/@DATE@/$(date -u +%Y-%m-%d)/"
+        packaging/linux/io.photokitty.PhotoKitty.metainfo.xml.in > /app/share/metainfo/io.photokitty.PhotoKitty.metainfo.xml
+      - mkdir -p /app/share/icons && cp -R assets/app-icon/hicolor /app/share/icons/
+      - install -Dm644 NOTICE /app/share/doc/photokitty/NOTICE
+      - install -Dm644 ATTRIBUTION.md /app/share/doc/photokitty/ATTRIBUTION.md
+    sources:
+      - type: dir
+        path: ../../..
+      - cargo-sources.json

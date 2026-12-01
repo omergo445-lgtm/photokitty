@@ -140,6 +140,9 @@ pub mod pattern_cmds;
 pub mod pattern_fill_cmds;
 pub mod perspective_crop_cmds;
 pub mod photo_cmds;
+pub mod photokitty_gizmo_cmds;
+pub mod photokitty_helpers_cmds;
+pub mod photokitty_photo_cmds;
 pub mod pick_cmds;
 pub mod plugin_cmds;
 pub mod preset_import_cmds;
@@ -1462,6 +1465,9 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::mask_view_cmds::specs());
     v.extend(crate::layer_mask_props_cmds::specs());
     v.extend(crate::actions_cmds::specs());
+    v.extend(crate::photokitty_photo_cmds::specs());
+    v.extend(crate::photokitty_helpers_cmds::specs());
+    v.extend(crate::photokitty_gizmo_cmds::specs());
     // The dispatch guard's unit test needs a command that panics on purpose (REL-3).
     #[cfg(test)]
     v.push(test_panic_command());

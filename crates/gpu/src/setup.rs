@@ -47,12 +47,15 @@ impl Compositor {
         Self::new_with_format(device, ACC_FORMAT)
     }
 
-    /// The accumulation format to use on `adapter`: `Rgba32Float` when it can be a render target,
-    /// else `Rgba16Float`. Some drivers (e.g. Intel Vulkan) don't support rendering to `Rgba32Float`
-    /// and would otherwise panic at render-pipeline creation.
+    /// The accumulation format to use on `adapter`: `Rgba16Float` when it can be a render target
+    /// (cutting compositor bandwidth in half), else `Rgba32Float`.
     pub fn preferred_acc_format(adapter: &wgpu::Adapter) -> wgpu::TextureFormat {
-        let feats = adapter.get_texture_format_features(wgpu::TextureFormat::Rgba32Float);
-        if feats.allowed_usages.contains(wgpu::TextureUsages::RENDER_ATTACHMENT) { wgpu::TextureFormat::Rgba32Float } else { wgpu::TextureFormat::Rgba16Float }
+        let f16 = adapter.get_texture_format_features(wgpu::TextureFormat::Rgba16Float);
+        if f16.allowed_usages.contains(wgpu::TextureUsages::RENDER_ATTACHMENT) {
+            wgpu::TextureFormat::Rgba16Float
+        } else {
+            wgpu::TextureFormat::Rgba32Float
+        }
     }
 
     /// [`Compositor::new_with_format`], but a shader or pipeline the driver can't build (e.g. a

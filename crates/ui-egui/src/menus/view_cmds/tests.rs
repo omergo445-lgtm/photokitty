@@ -513,7 +513,7 @@ fn batch_menu_keeps_the_selected_same_name_and_set_occurrence() {
     app.ui.actions.selected = Some(2);
     let dialog = menu(&mut app, &ctx, "file.automate.batch", json!({})).unwrap()["dialog"].as_u64().unwrap();
     let fields = &mut app.ui.dialog_mut(dialog).unwrap().fields;
-    assert_eq!((&fields["action"], &fields["set"]), (&json!("Invert Colors"), &json!("PhotoCraft Basics")));
+    assert_eq!((&fields["action"], &fields["set"]), (&json!("Invert Colors"), &json!("PhotoKitty Basics")));
     fields.insert("source".into(), json!("open"));
     fields.remove("output");
     let result = crate::dialogs::confirm(&mut app, dialog).unwrap();

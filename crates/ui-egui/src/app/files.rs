@@ -248,7 +248,7 @@ impl PhotocraftApp {
             p => {
                 let source = p.as_deref().unwrap_or(&st.doc.name);
                 let ext = match photocraft_engine::file_cmds::extension(source).as_deref() {
-                    Some("pdn") => "pcraft",
+                    Some("pdn") => "pkitty",
                     Some("kra" | "krz") => "ora",
                     _ => "psd",
                 };

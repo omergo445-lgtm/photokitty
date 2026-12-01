@@ -401,22 +401,7 @@ fn dialog_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, d: &Dialog, fields: &
             }
         }
         DialogKind::About => {
-            // Tabs About · Contributors · Models. The
-            // tab is a dialog field, so automation can switch it with `ui.dialog.set`.
-            let tab = about_tab(fields);
-            let mut chosen = tab;
-            ui.horizontal(|ui| {
-                for (key, label) in [("about", tl!("About")), ("contributors", tl!("Contributors")), ("models", tl!("Models"))] {
-                    if crate::widgets::pill_tab(ui, label, tab == key).clicked() {
-                        chosen = key;
-                    }
-                }
-            });
-            if chosen != tab {
-                fields.insert("tab".into(), json!(chosen));
-            }
-            ui.add_space(8.0);
-            about_tab_body(app, ui, chosen);
+            about_body(ui);
         }
         DialogKind::Command => outcome = command_body(app, ui, d, fields, id, interactive),
         DialogKind::LayerStyle => outcome = crate::layer_style::body_with_response(app, ui, fields, interactive),
@@ -594,11 +579,9 @@ fn ok_label(d: &Dialog) -> &'static str {
 }
 
 /// The widest a dialog grows when its body names no width of its own.
-fn default_max_width(d: &Dialog, compact: bool, curves: bool, about_tabs: bool, available: f32) -> f32 {
+fn default_max_width(d: &Dialog, compact: bool, curves: bool, available: f32) -> f32 {
     if d.kind == DialogKind::NewDocument {
         800.0
-    } else if about_tabs {
-        700.0
     } else if d.kind == DialogKind::LayerStyle || d.fields.contains_key("__export") || crate::color_picker_ui::owns(&d.fields) {
         600.0
     } else if compact {
@@ -698,12 +681,7 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             if d.kind == DialogKind::NewDocument {
                 ui.set_min_width(800.0);
             }
-            // The About window: room for the contributor table, the same width on every tab.
-            let about_tabs = d.kind == DialogKind::About && d.fields.get("systemInfo").and_then(Value::as_bool) != Some(true);
-            if about_tabs {
-                ui.set_min_width(700.0);
-            }
-            ui.set_max_width(wide.unwrap_or_else(|| default_max_width(&d, compact, curves, about_tabs, available.x)));
+            ui.set_max_width(wide.unwrap_or_else(|| default_max_width(&d, compact, curves, available.x)));
             if web || fixed.is_some() {
                 ui.set_max_width(available.x);
                 ui.set_min_size(available);
@@ -722,6 +700,28 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
             }
             let label = egui::Label::new(egui::RichText::new(&title).font(crate::theme::semibold(15.0))).selectable(false);
             let t = if crate::color_picker_ui::owns(&fields) { ui.add_sized(egui::vec2(ui.available_width(), 22.0), label).rect } else { ui.add(label).rect };
+            // Smooth 140ms cubic-out dialog entrance top highlight bar (#3).
+            let now = ui.input(|i| i.time);
+            let open_key = id.with("pk-dialog-opened-at");
+            let opened_at = ui.data(|m| m.get_temp::<f64>(open_key)).unwrap_or_else(|| {
+                ui.data_mut(|m| m.insert_temp(open_key, now));
+                now
+            });
+            let raw_t = ((now - opened_at) / 0.14).clamp(0.0, 1.0) as f32;
+            let ease = 1.0 - (1.0 - raw_t).powi(3);
+            if raw_t < 1.0 {
+                ui.ctx().request_repaint();
+            }
+            let max_r = ui.max_rect();
+            let half_w = max_r.width() * 0.5 * ease;
+            ui.painter().rect_filled(
+                egui::Rect::from_min_max(
+                    egui::pos2(max_r.center().x - half_w, t.top() - 7.0),
+                    egui::pos2(max_r.center().x + half_w, t.top() - 4.5),
+                ),
+                1.5,
+                crate::photokitty_hud::ACCENT_BLUE.gamma_multiply(0.35 + 0.65 * ease),
+            );
             // The whole title band drags (#1921): the full width plus a little of the popup's
             // padding around it and the gap above the hairline, but none of the controls below.
             // The close box (#5496) sits at the band's right end and is left out of the drag area:
@@ -871,33 +871,21 @@ pub fn show(app: &mut PhotocraftApp, ctx: &egui::Context) {
     }
 }
 
-/// The About window's tabs, as stored in its `tab` field.
-pub const ABOUT_TABS: [&str; 3] = ["about", "contributors", "models"];
-
-/// The About tab to show: the `tab` field when it names one, otherwise "about".
-fn about_tab(fields: &serde_json::Map<String, Value>) -> &'static str {
-    let want = fields.get("tab").and_then(Value::as_str).unwrap_or("");
-    ABOUT_TABS.iter().copied().find(|t| *t == want).unwrap_or("about")
-}
-
-/// One About tab's contents: the credits lists, or the product blurb and links.
-fn about_tab_body(app: &mut PhotocraftApp, ui: &mut egui::Ui, tab: &str) {
-    match tab {
-        "contributors" => crate::credits::contributors_ui(app, ui),
-        "models" => crate::credits::models_ui(ui),
-        _ => {
-            ui.label(tl!("PhotoCraft — an open-source, native image editor written in Rust."));
-            ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", &photocraft_engine::build_info::long_version())]));
-            ui.add_space(12.0);
-            ui.vertical_centered(|ui| {
-                crate::links::discord_button(app, ui, 220.0);
-                ui.add_space(8.0);
-                crate::links::link_row(app, ui);
-            });
-            ui.add_space(10.0);
-            ui.weak("egui · wgpu · photocraft-engine");
-        }
-    }
+/// Clean About PhotoKitty modal contents: app mark, name, version, description and stack footer.
+fn about_body(ui: &mut egui::Ui) {
+    ui.vertical_centered(|ui| {
+        ui.add_space(4.0);
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(48.0, 48.0), egui::Sense::hover());
+        crate::brand::paint_mark(ui, rect);
+        ui.add_space(8.0);
+        ui.label(egui::RichText::new("PhotoKitty").font(crate::theme::semibold(18.0)));
+        ui.add_space(2.0);
+        ui.label(crate::i18n::fmt(tl!("Version {version}"), &[("version", &photocraft_engine::build_info::long_version())]));
+        ui.add_space(10.0);
+        ui.label(tl!("PhotoKitty — a fast, zero-lag native image editor written in Rust."));
+        ui.add_space(12.0);
+        ui.weak("egui · wgpu · Rust");
+    });
 }
 
 /// The dialog title as shown: [`title`] in the UI language.
@@ -926,7 +914,7 @@ pub fn title(d: &Dialog) -> String {
     match d.kind {
         DialogKind::NewDocument => "New Document".into(),
         DialogKind::About if d.fields.get("systemInfo").and_then(Value::as_bool) == Some(true) => "System Info".into(),
-        DialogKind::About => "About PhotoCraft".into(),
+        DialogKind::About => "About PhotoKitty".into(),
         DialogKind::LayerStyle => "Layer Style".into(),
         DialogKind::Command => d.fields.get("__label").and_then(Value::as_str).unwrap_or("Command").trim_end_matches('…').to_string(),
         DialogKind::Error => "Error".into(),

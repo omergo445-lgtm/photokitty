@@ -237,10 +237,14 @@ pub(super) fn tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
             placed.push((i, r));
             x = r.right() + STUDIO_TAB_GAP;
         }
+        let mut active_tab_rect: Option<Rect> = None;
         for &(i, r) in placed.iter().filter(|(i, _)| *i < tab_count) {
             let Some(&doc) = documents.get(i) else { continue };
             let Some(st) = app.session.documents().get(doc) else { continue };
             let sel = Some(doc) == active && !focused_open;
+            if sel {
+                active_tab_rect = Some(r);
+            }
             let name = studio_tab_name(app, st);
             let meta = format!("{}/{}", mode_label(&st.doc), st.doc.depth.bits());
             let natural_w = natural.get(i).copied().unwrap_or(0.0);
@@ -256,11 +260,12 @@ pub(super) fn tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
                 egui::WidgetInfo::selected(egui::Role::Button, true, sel, label)
             });
             doc_tabs.push((doc, r));
+            let hover_t = ui.ctx().animate_bool_with_time(resp.id.with("pk-tab-h"), !sel && resp.hovered(), 0.12);
             if sel {
                 ui.painter().rect_filled(r, t.radius_sm, t.card);
                 ui.painter().rect_stroke(r, t.radius_sm, Stroke::new(1.0, t.card_border), egui::StrokeKind::Inside);
-            } else if resp.hovered() {
-                ui.painter().rect_filled(r, t.radius_sm, t.hover.gamma_multiply(0.5));
+            } else if hover_t > 0.01 {
+                ui.painter().rect_filled(r, t.radius_sm, t.hover.gamma_multiply(0.5 * hover_t));
             }
             if dragging.is_some_and(|p| r.contains(p)) {
                 drag_over = Some(doc);
@@ -272,8 +277,9 @@ pub(super) fn tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
             ui.painter().galley(egui::pos2(r.left() + 16.0 + name_g.size().x, r.center().y - meta_g.size().y / 2.0), meta_g, t.text_faint);
             let xr = Rect::from_center_size(egui::pos2(r.right() - 12.0, r.center().y), egui::vec2(16.0, 16.0));
             let xresp = ui.interact(xr, ui.scope_id().with(("dtabx", doc)), Sense::click());
-            if xresp.hovered() {
-                ui.painter().rect_filled(xr, 4.0, t.hover);
+            let xh = ui.ctx().animate_bool_with_time(xresp.id.with("pk-tab-xh"), xresp.hovered(), 0.12);
+            if xh > 0.01 {
+                ui.painter().rect_filled(xr, 4.0, t.hover.gamma_multiply(xh));
             }
             crate::icons::paint(ui, xr, "x", 11.0, if xresp.hovered() { t.text } else { t.text_faint });
             let resp = if cut { resp.on_hover_text(name) } else { resp };
@@ -292,6 +298,7 @@ pub(super) fn tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
                 tab_action = tab_context_menu(ui, doc, document_count, has_path);
             });
         }
+        paint_sliding_tab_underline(ui, "pk-studio-tab", active_tab_rect, 5.0, 1.5);
         // Files opening in the background: a tab with a progress underline; × cancels.
         for &(i, r) in placed.iter().filter(|(i, _)| *i >= tab_count) {
             let Some((job, name, frac)) = opening.get(i - tab_count) else { continue };
@@ -620,6 +627,7 @@ fn pro_tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
     }
     let mut doc_tabs = Vec::with_capacity(tab_count);
     let (mut focus_open, mut cancel_open) = (None, None);
+    let mut active_pro_tab_rect: Option<Rect> = None;
     for &(i, r) in placed.iter().filter(|(i, _)| *i < tab_count) {
         let Some(&doc) = documents.get(i) else { continue };
         let Some(title) = titles.get(i) else { continue };
@@ -627,10 +635,9 @@ fn pro_tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
         let resp = ui.interact(r, ui.scope_id().with(("ptab", doc)), Sense::click_and_drag());
         let sel = Some(i) == active;
         if sel {
-            ui.painter().rect_filled(r, 0.0, t.chrome);
-        } else if resp.hovered() {
-            ui.painter().rect_filled(r, 0.0, t.hover.gamma_multiply(0.35));
+            active_pro_tab_rect = Some(r);
         }
+        paint_pro_tab_bg(ui, r, resp.id, sel, resp.hovered(), &t);
         if dragging.is_some_and(|p| r.contains(p)) {
             drag_over = Some(doc);
             ui.painter().rect_stroke(r, 0.0, Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
@@ -641,6 +648,7 @@ fn pro_tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
         // Painted: name the tab and its × for accessibility (and so tests and agents can find them).
         resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, sel, g.text()));
         xresp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tl!("Close")));
+        paint_tab_close_hover(ui, xr, xresp.id, xresp.hovered(), &t);
         crate::icons::paint(ui, xr, "x", 10.0, if xresp.hovered() { t.text } else { t.text_faint });
         ui.painter().galley_with_override_text_color(at, g, if sel { t.text } else { t.text_faint });
         let cut = natural.get(i).copied().unwrap_or(0.0) > r.width() + 0.5;
@@ -661,6 +669,7 @@ fn pro_tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
         });
         doc_tabs.push((doc, r));
     }
+    paint_sliding_tab_underline(ui, "pk-pro-tab", active_pro_tab_rect, 0.0, 0.0);
     for &(i, r) in placed.iter().filter(|(i, _)| *i >= tab_count) {
         let Some((job, _, frac)) = opening.get(i - tab_count) else { continue };
         let Some(title) = titles.get(i) else { continue };
@@ -722,6 +731,36 @@ fn pro_tabs(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> TabStrip {
         app.ui.status_error = true;
     }
     TabStrip { rect: strip, tabs: doc_tabs }
+}
+
+fn paint_pro_tab_bg(ui: &egui::Ui, r: Rect, id: egui::Id, sel: bool, hovered: bool, t: &crate::theme::Tokens) {
+    let hover_t = ui.ctx().animate_bool_with_time(id.with("pk-ptab-h"), !sel && hovered, 0.12);
+    if sel {
+        ui.painter().rect_filled(r, 0.0, t.chrome);
+    } else if hover_t > 0.01 {
+        ui.painter().rect_filled(r, 0.0, t.hover.gamma_multiply(0.35 * hover_t));
+    }
+}
+
+fn paint_tab_close_hover(ui: &egui::Ui, xr: Rect, id: egui::Id, hovered: bool, t: &crate::theme::Tokens) {
+    let xh = ui.ctx().animate_bool_with_time(id.with("pk-ptab-xh"), hovered, 0.12);
+    if xh > 0.01 {
+        ui.painter().rect_filled(xr, 3.0, t.hover.gamma_multiply(xh));
+    }
+}
+
+/// Sliding active document-tab #31a1f3 underline (#2).
+fn paint_sliding_tab_underline(ui: &egui::Ui, salt: &'static str, active: Option<Rect>, inset: f32, radius: f32) {
+    let Some(tr) = active else { return };
+    let l = ui.ctx().animate_value_with_time(egui::Id::unique((salt, "l")), tr.left() + inset, 0.15);
+    let r_edge = ui.ctx().animate_value_with_time(egui::Id::unique((salt, "r")), tr.right() - inset, 0.15);
+    if r_edge > l {
+        ui.painter().rect_filled(
+            Rect::from_min_max(pos2(l, tr.bottom() - 2.5), pos2(r_edge, tr.bottom())),
+            radius,
+            crate::photokitty_hud::ACCENT_BLUE,
+        );
+    }
 }
 
 /// Where the document tabs were drawn (opening files' tabs aren't slots): a file dropped on the

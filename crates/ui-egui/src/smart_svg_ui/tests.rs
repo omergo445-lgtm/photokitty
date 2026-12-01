@@ -611,12 +611,13 @@ fn embedded_ai_link_table_handoff_preserves_source_until_saved_and_undo_restores
     let before = app.session.active().unwrap().doc.clone();
     let queue = saves.clone();
     app.services.open_external_svg = Some(Box::new(move |editor, source| {
-        assert_eq!(editor, ExternalSvgEditor::VectorCraft);
+        assert_eq!(editor, ExternalSvgEditor::Program("editor".into()));
         assert_eq!(*source.bytes, original);
         assert_eq!(source.extension, "ai");
         Ok(Box::new(NativeTestSession(queue.clone())))
     }));
     open(&mut app);
+    app.smart_svg.pending.as_mut().unwrap().program = Some("editor".into());
     assert!(calls.borrow().is_empty());
     confirm(&mut app).unwrap();
     assert_eq!(app.session.active().unwrap().doc, before);

@@ -165,7 +165,7 @@ pub(super) fn clear(s: &mut Session, p: &Value) -> Result<Value> {
 
 pub(super) fn reset(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "actions.reset";
-    const NAME: &str = "PhotoCraft Basics";
+    const NAME: &str = "PhotoKitty Basics";
     confirmed_idle(s, p, CMD)?;
     let append = match p.get("mode").and_then(Value::as_str) {
         Some("append") => true,

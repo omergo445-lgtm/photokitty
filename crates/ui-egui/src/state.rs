@@ -213,6 +213,13 @@ pub struct View {
     pub(crate) display_camera: Option<(f32, [f32; 2])>,
     #[serde(skip)]
     pub(crate) zoom_transition: Option<ZoomTransition>,
+    /// Transient presentation state for discrete canvas rotation animations (Rotate Left/Right/Reset).
+    #[serde(skip)]
+    pub(crate) rotation_animating: bool,
+    #[serde(skip)]
+    pub(crate) display_rotation: Option<f32>,
+    #[serde(skip)]
+    pub(crate) rotation_transition: Option<(f32, f32, f64)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -233,6 +240,15 @@ impl View {
             self.display_camera = Some((self.zoom, self.center));
         }
     }
+
+    /// Start a smooth discrete rotation animation toward `self.rotation`.
+    pub(crate) fn request_rotation_animation(&mut self, enabled: bool) {
+        self.rotation_animating = enabled;
+        if !enabled {
+            self.rotation_transition = None;
+            self.display_rotation = Some(self.rotation);
+        }
+    }
 }
 
 impl Default for View {
@@ -248,6 +264,9 @@ impl Default for View {
             zoom_anchor: None,
             display_camera: None,
             zoom_transition: None,
+            rotation_animating: false,
+            display_rotation: None,
+            rotation_transition: None,
         }
     }
 }
@@ -613,6 +632,15 @@ pub struct UiState {
     pub camera_raw_scope: CameraRawScopeState,
     #[serde(default)]
     pub camera_raw_preview: CameraRawPreviewState,
+    /// PhotoKitty photographer HUDs & canvas overlays state.
+    #[serde(default)]
+    pub photokitty_hud: crate::photokitty_hud::PhotoKittyHudState,
+    /// PhotoKitty interactive 8-handle Resize Tool state.
+    #[serde(default)]
+    pub resize_tool: crate::resize_tool::ResizeToolUi,
+    /// PhotoKitty 30 interactive handle gizmo tools state.
+    #[serde(default)]
+    pub pk_tools: crate::photokitty_tools::PhotoKittyToolsUi,
 }
 
 impl Default for UiState {
@@ -732,6 +760,9 @@ impl Default for UiState {
             chrome: Default::default(),
             camera_raw_scope: Default::default(),
             camera_raw_preview: Default::default(),
+            photokitty_hud: Default::default(),
+            resize_tool: Default::default(),
+            pk_tools: Default::default(),
         }
     }
 }
@@ -865,17 +896,17 @@ mod tests {
         assert!(!Tool::RedEye.is_brushlike());
         assert_eq!(Tool::from_name("patternStamp"), Some(Tool::PatternStamp));
         assert_eq!(Tool::from_name("Pattern Stamp Tool"), Some(Tool::PatternStamp));
-        assert_eq!(Tool::ALL.len(), 69);
+        assert_eq!(Tool::ALL.len(), 100);
     }
 
     fn vector_tool_names_parse() {
         assert_eq!(Tool::from_name("Vertical Type Mask Tool"), Some(Tool::VerticalTypeMask));
         assert_eq!(Tool::from_name("addAnchorPoint"), Some(Tool::AddAnchorPoint));
         assert_eq!(Tool::from_name("Delete Anchor Point Tool"), Some(Tool::DeleteAnchorPoint));
-        assert_eq!(Tool::DeleteAnchorPoint.key(), ' ');
+        assert_eq!(Tool::DeleteAnchorPoint.key(), '\0');
         assert_eq!(Tool::from_name("convertPoint"), Some(Tool::ConvertPoint));
         assert_eq!(Tool::from_name("Convert Point Tool"), Some(Tool::ConvertPoint));
-        assert_eq!(Tool::ConvertPoint.key(), ' ', "P never reaches it");
+        assert_eq!(Tool::ConvertPoint.key(), '\0', "P never reaches it");
         assert!(!Tool::ConvertPoint.is_brushlike());
         assert_eq!(Tool::from_name("Remove Tool"), Some(Tool::Remove));
         assert_eq!(Tool::Remove.key(), 'J');

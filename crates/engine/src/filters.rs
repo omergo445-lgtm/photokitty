@@ -211,6 +211,14 @@ pub(crate) fn apply_filter_to_surface_in(
     if let Some(out) = crate::lens_cmds::apply_to_surface(id, params, surf, canvas) {
         return Ok(Some(out));
     }
+    // PhotoKitty Photography & Retouching smart filters (photokitty_photo_cmds).
+    if let Some(out) = crate::photokitty_photo_cmds::apply_to_surface(id, params, surf, canvas) {
+        return Ok(Some(out));
+    }
+    // PhotoKitty Helper smart filters (photokitty_helpers_cmds, e.g. Dust Cleaner).
+    if let Some(out) = crate::photokitty_helpers_cmds::apply_to_surface(id, params, surf, canvas) {
+        return Ok(Some(out));
+    }
     // Image › Adjustments recorded as smart filters (Levels, Curves, Shadows/Highlights… from PSD).
     if let Some(kind) = id.strip_prefix("image.adjustments.") {
         return crate::adjust_cmds::adjust_as_filter(kind, params, surf, None);
@@ -554,8 +562,13 @@ pub fn specs() -> Vec<CommandSpec> {
                         object.insert("target".into(), target.clone());
                     }
                 }
-                crate::param_check::check(crate::commands::find(&id).ok_or_else(|| EngineError::Other("unknown saved filter".into()))?, &params)?;
-                run_filter(s, &id, &params)
+                let spec = crate::commands::find(&id).ok_or_else(|| EngineError::Other("unknown saved filter".into()))?;
+                crate::param_check::check(spec, &params)?;
+                if id.starts_with("filter.photokitty.") {
+                    (spec.run)(s, &params)
+                } else {
+                    run_filter(s, &id, &params)
+                }
             },
             journal: true,
         },
@@ -566,7 +579,12 @@ pub fn specs() -> Vec<CommandSpec> {
 /// such as the Filter Gallery record the layer they ran on, and Last Filter applies to the
 /// current layer, as in Photoshop (#1270).
 pub fn last_filter(s: &Session) -> Option<(String, Value)> {
-    let (id, mut params) = s.journal.iter().rev().find(|(id, _)| params_for(id, &Value::Null).is_some() && id.starts_with("filter.")).cloned()?;
+    let (id, mut params) = s
+        .journal
+        .iter()
+        .rev()
+        .find(|(id, _)| (params_for(id, &Value::Null).is_some() || id.starts_with("filter.photokitty.")) && id.starts_with("filter."))
+        .cloned()?;
     if let Value::Object(m) = &mut params {
         m.remove("layer");
         m.remove("target");

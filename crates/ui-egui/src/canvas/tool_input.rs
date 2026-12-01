@@ -237,6 +237,14 @@ fn filter_event_before_tool(
     if crate::artboard_tool::pointer(app, ev, mods) {
         return None;
     }
+    // PhotoKitty 8-handle Resize Tool: drag corner/edge handles to resize active layer or image.
+    if crate::resize_tool::pointer(app, ev, mods) {
+        return None;
+    }
+    // PhotoKitty 30 interactive canvas handle tools: drag #31a1f3 handles to apply immediately on release.
+    if crate::photokitty_tools::pointer(app, ev, mods) {
+        return None;
+    }
     // Crop tool: draw, move and resize the frame.
     if crate::crop_ui::pointer(app, ev, mods) {
         return None;

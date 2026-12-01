@@ -4,6 +4,38 @@ use super::{Deserialize, Serialize};
 pub enum Tool {
     Move,
     Artboard,
+    /// PhotoKitty interactive 8-handle Resize Tool (directly under Move Tool).
+    Resize,
+    RotateRing,
+    SkewShear,
+    CornerPin,
+    MirrorAxis,
+    StepRepeat,
+    SpotlightCone,
+    SunburstGlow,
+    TiltShiftBand,
+    RadialBokeh,
+    SkyGradFilter,
+    PixelateBox,
+    BlurRedactBox,
+    MagnifierCallout,
+    CalloutArrow,
+    StepBadge,
+    CornerRounder,
+    DropShadowPin,
+    PolaroidMargin,
+    SplitCompareStamp,
+    SocialAspectFrame,
+    GreyCardBalance,
+    ColorSplashPin,
+    ExposureZone,
+    SpotZapper,
+    HorizonLeveler,
+    HalftoneBox,
+    NeonTubeFrame,
+    FloorReflection,
+    CaptionBanner,
+    SeamlessOffset,
     RectMarquee,
     EllipseMarquee,
     /// Selects one pixel row across the whole canvas at the clicked y (Photoshop's flyout only:
@@ -81,9 +113,40 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 69] = [
+    pub const ALL: [Tool; 100] = [
         Tool::Move,
         Tool::Artboard,
+        Tool::Resize,
+        Tool::RotateRing,
+        Tool::SkewShear,
+        Tool::CornerPin,
+        Tool::MirrorAxis,
+        Tool::StepRepeat,
+        Tool::SpotlightCone,
+        Tool::SunburstGlow,
+        Tool::TiltShiftBand,
+        Tool::RadialBokeh,
+        Tool::SkyGradFilter,
+        Tool::PixelateBox,
+        Tool::BlurRedactBox,
+        Tool::MagnifierCallout,
+        Tool::CalloutArrow,
+        Tool::StepBadge,
+        Tool::CornerRounder,
+        Tool::DropShadowPin,
+        Tool::PolaroidMargin,
+        Tool::SplitCompareStamp,
+        Tool::SocialAspectFrame,
+        Tool::GreyCardBalance,
+        Tool::ColorSplashPin,
+        Tool::ExposureZone,
+        Tool::SpotZapper,
+        Tool::HorizonLeveler,
+        Tool::HalftoneBox,
+        Tool::NeonTubeFrame,
+        Tool::FloorReflection,
+        Tool::CaptionBanner,
+        Tool::SeamlessOffset,
         Tool::RectMarquee,
         Tool::EllipseMarquee,
         Tool::SingleRowMarquee,
@@ -157,6 +220,37 @@ impl Tool {
         match self {
             Tool::Move => "Move Tool",
             Tool::Artboard => "Artboard Tool",
+            Tool::Resize => "Resize Tool",
+            Tool::RotateRing => "Rotate Ring Tool",
+            Tool::SkewShear => "Skew Shear Tool",
+            Tool::CornerPin => "Corner Pin Tool",
+            Tool::MirrorAxis => "Mirror Axis Tool",
+            Tool::StepRepeat => "Step Repeat Tool",
+            Tool::SpotlightCone => "Spotlight Cone Tool",
+            Tool::SunburstGlow => "Sunburst Glow Tool",
+            Tool::TiltShiftBand => "Tilt-Shift Band Tool",
+            Tool::RadialBokeh => "Radial Bokeh Tool",
+            Tool::SkyGradFilter => "Sky Graduated Filter Tool",
+            Tool::PixelateBox => "Pixelate Box Tool",
+            Tool::BlurRedactBox => "Blur Redact Box Tool",
+            Tool::MagnifierCallout => "Magnifier Callout Tool",
+            Tool::CalloutArrow => "Callout Arrow Tool",
+            Tool::StepBadge => "Step Badge Tool",
+            Tool::CornerRounder => "Corner Rounder Tool",
+            Tool::DropShadowPin => "Drop Shadow Pin Tool",
+            Tool::PolaroidMargin => "Polaroid Margin Tool",
+            Tool::SplitCompareStamp => "Split-Compare Stamp Tool",
+            Tool::SocialAspectFrame => "Social Aspect Frame Tool",
+            Tool::GreyCardBalance => "Grey-Card Balance Tool",
+            Tool::ColorSplashPin => "Color Splash Pin Tool",
+            Tool::ExposureZone => "Exposure Zone Tool",
+            Tool::SpotZapper => "Spot Zapper Tool",
+            Tool::HorizonLeveler => "Horizon Leveler Tool",
+            Tool::HalftoneBox => "Halftone Box Tool",
+            Tool::NeonTubeFrame => "Neon Tube Frame Tool",
+            Tool::FloorReflection => "Floor Reflection Tool",
+            Tool::CaptionBanner => "Caption Banner Tool",
+            Tool::SeamlessOffset => "Seamless Offset Tool",
             Tool::RectMarquee => "Rectangular Marquee Tool",
             Tool::EllipseMarquee => "Elliptical Marquee Tool",
             Tool::SingleRowMarquee => "Single Row Marquee Tool",
@@ -238,6 +332,43 @@ impl Tool {
         matches!(self, Self::VerticalType | Self::VerticalTypeMask)
     }
 
+    /// True for the 30 interactive PhotoKitty handle gizmo tools (`tools.select.*`).
+    pub fn is_photokitty_gizmo(self) -> bool {
+        matches!(
+            self,
+            Self::RotateRing
+                | Self::SkewShear
+                | Self::CornerPin
+                | Self::MirrorAxis
+                | Self::StepRepeat
+                | Self::SpotlightCone
+                | Self::SunburstGlow
+                | Self::TiltShiftBand
+                | Self::RadialBokeh
+                | Self::SkyGradFilter
+                | Self::PixelateBox
+                | Self::BlurRedactBox
+                | Self::MagnifierCallout
+                | Self::CalloutArrow
+                | Self::StepBadge
+                | Self::CornerRounder
+                | Self::DropShadowPin
+                | Self::PolaroidMargin
+                | Self::SplitCompareStamp
+                | Self::SocialAspectFrame
+                | Self::GreyCardBalance
+                | Self::ColorSplashPin
+                | Self::ExposureZone
+                | Self::SpotZapper
+                | Self::HorizonLeveler
+                | Self::HalftoneBox
+                | Self::NeonTubeFrame
+                | Self::FloorReflection
+                | Self::CaptionBanner
+                | Self::SeamlessOffset
+        )
+    }
+
     /// Retouching and painting tools that stroke with the brush (share the brush cursor and chip).
     pub fn is_brushlike(self) -> bool {
         matches!(
@@ -267,6 +398,37 @@ impl Tool {
     pub fn key(self) -> char {
         match self {
             Tool::Move | Tool::Artboard => 'V',
+            Tool::Resize
+            | Tool::RotateRing
+            | Tool::SkewShear
+            | Tool::CornerPin
+            | Tool::MirrorAxis
+            | Tool::StepRepeat
+            | Tool::SpotlightCone
+            | Tool::SunburstGlow
+            | Tool::TiltShiftBand
+            | Tool::RadialBokeh
+            | Tool::SkyGradFilter
+            | Tool::PixelateBox
+            | Tool::BlurRedactBox
+            | Tool::MagnifierCallout
+            | Tool::CalloutArrow
+            | Tool::StepBadge
+            | Tool::CornerRounder
+            | Tool::DropShadowPin
+            | Tool::PolaroidMargin
+            | Tool::SplitCompareStamp
+            | Tool::SocialAspectFrame
+            | Tool::GreyCardBalance
+            | Tool::ColorSplashPin
+            | Tool::ExposureZone
+            | Tool::SpotZapper
+            | Tool::HorizonLeveler
+            | Tool::HalftoneBox
+            | Tool::NeonTubeFrame
+            | Tool::FloorReflection
+            | Tool::CaptionBanner
+            | Tool::SeamlessOffset => '\0',
             Tool::RectMarquee | Tool::EllipseMarquee => 'M',
             Tool::Brush | Tool::Pencil | Tool::MixerBrush | Tool::ColorReplacement => 'B',
             Tool::Eraser | Tool::BackgroundEraser | Tool::MagicEraser => 'E',
@@ -290,7 +452,7 @@ impl Tool {
             Tool::QuickSelection | Tool::ObjectSelection => 'W',
             Tool::Pen | Tool::FreeformPen | Tool::CurvaturePen => 'P',
             // In the Pen flyout, but P never reaches them.
-            Tool::AddAnchorPoint | Tool::DeleteAnchorPoint | Tool::ConvertPoint => ' ',
+            Tool::AddAnchorPoint | Tool::DeleteAnchorPoint | Tool::ConvertPoint => '\0',
             Tool::PathSelection | Tool::DirectSelection => 'A',
             Tool::Rectangle | Tool::EllipseShape | Tool::Triangle | Tool::Polygon | Tool::Star | Tool::Line | Tool::CustomShape => 'U',
         }
@@ -299,6 +461,7 @@ impl Tool {
     pub fn glyph(self) -> &'static str {
         match self {
             Tool::Move => "✥",
+            Tool::Resize => "⤢",
             Tool::RectMarquee => "⬚",
             Tool::EllipseMarquee => "◌",
             Tool::Brush => "🖌",

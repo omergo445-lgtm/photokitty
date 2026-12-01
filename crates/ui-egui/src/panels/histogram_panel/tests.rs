@@ -174,7 +174,7 @@ fn panel_counts_off_thread_and_recounts_after_an_edit() {
 fn a_dead_histogram_worker_clears_the_job() {
     let mut app = app_with(json!({"width": 64, "height": 48}));
     let st = app.session.active().unwrap();
-    let key = HistKey { doc: st.doc.id, revision: st.revision, source: 0, preview: 0, max_level: 4 };
+    let key = HistKey { doc: st.doc.id, revision: st.revision, source: 0, preview: 0, max_level: 6 };
     let (tx, rx) = std::sync::mpsc::channel();
     drop(tx);
     app.hist_job = Some((key, rx));
