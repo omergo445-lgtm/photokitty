@@ -302,7 +302,7 @@ fn sample_number_glyph(text: &str, px: f32, py: f32, cx: f32, cy: f32, scale: f3
     let gh = 7.0 * scale;
     let gx = ((px - (cx - gw * 0.5)) / scale).floor() as isize;
     let gy = ((py - (cy - gh * 0.5)) / scale).floor() as isize;
-    if gx < 0 || gy < 0 || gy >= 7 || gx >= total_cols as isize {
+    if !(0..total_cols as isize).contains(&gx) || !(0..7).contains(&gy) {
         return false;
     }
     let d_idx = (gx / 6) as usize;
