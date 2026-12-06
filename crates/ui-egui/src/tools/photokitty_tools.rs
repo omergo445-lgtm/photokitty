@@ -331,8 +331,11 @@ pub(crate) fn ensure_seeded(app: &mut PhotocraftApp, tool: Tool) -> Option<(f64,
     Some((w, h))
 }
 
+/// Geometry tuple returned for read-only gizmo rendering and cursor queries.
+pub(crate) type PreviewGeometry = ([f64; 4], [[f64; 2]; 4], [[f64; 2]; 3], ([f64; 2], [f64; 2]));
+
 /// Snapshot current geometry for read-only rendering & cursor queries.
-pub(crate) fn preview_geometry(app: &PhotocraftApp, tool: Tool) -> Option<([f64; 4], [[f64; 2]; 4], [[f64; 2]; 3], ([f64; 2], [f64; 2]))> {
+pub(crate) fn preview_geometry(app: &PhotocraftApp, tool: Tool) -> Option<PreviewGeometry> {
     let (doc_id, w, h) = doc_dims(app)?;
     let same = app.ui.pk_tools.last_doc == Some(doc_id) && app.ui.pk_tools.last_tool == Some(tool);
     let b = if same { app.ui.pk_tools.box_rect } else { None }.unwrap_or_else(|| default_box_for(tool, w, h));

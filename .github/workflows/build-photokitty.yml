@@ -16,6 +16,7 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
   PHOTOCRAFT_NO_PRINT: "1"
+  CARGO_INCREMENTAL: "0"
 
 jobs:
   test-and-lint:
@@ -24,6 +25,38 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Increase runner swap space
+        run: |
+          set -euo pipefail
+          free -h
+          df -h / /mnt 2>/dev/null || df -h /
+          SWAP_DIR="/"
+          RESERVE_GB=8
+          if [ -d /mnt ] && mountpoint -q /mnt; then
+            MNT_AVAIL_GB=$(df -BG --output=avail /mnt | tail -n1 | tr -dc '0-9')
+            if [ "${MNT_AVAIL_GB:-0}" -ge 12 ]; then
+              SWAP_DIR="/mnt"
+              RESERVE_GB=2
+            fi
+          fi
+          AVAIL_GB=$(df -BG --output=avail "$SWAP_DIR" | tail -n1 | tr -dc '0-9')
+          TARGET_GB=$((AVAIL_GB - RESERVE_GB))
+          if [ "$TARGET_GB" -gt 16 ]; then
+            TARGET_GB=16
+          fi
+          if [ "$TARGET_GB" -ge 4 ]; then
+            SWAP_FILE="${SWAP_DIR%/}/photokitty-swapfile"
+            sudo fallocate -l "${TARGET_GB}G" "$SWAP_FILE"
+            sudo chmod 600 "$SWAP_FILE"
+            sudo mkswap "$SWAP_FILE"
+            sudo swapon -p 10 "$SWAP_FILE"
+            echo "Enabled ${TARGET_GB} GiB extra swap at $SWAP_FILE"
+          else
+            echo "Skipped extra swap (only ${AVAIL_GB} GiB available on $SWAP_DIR)"
+          fi
+          free -h
+          swapon --show
 
       - name: Install Linux build dependencies
         run: |
@@ -59,6 +92,38 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Increase runner swap space
+        run: |
+          set -euo pipefail
+          free -h
+          df -h / /mnt 2>/dev/null || df -h /
+          SWAP_DIR="/"
+          RESERVE_GB=8
+          if [ -d /mnt ] && mountpoint -q /mnt; then
+            MNT_AVAIL_GB=$(df -BG --output=avail /mnt | tail -n1 | tr -dc '0-9')
+            if [ "${MNT_AVAIL_GB:-0}" -ge 12 ]; then
+              SWAP_DIR="/mnt"
+              RESERVE_GB=2
+            fi
+          fi
+          AVAIL_GB=$(df -BG --output=avail "$SWAP_DIR" | tail -n1 | tr -dc '0-9')
+          TARGET_GB=$((AVAIL_GB - RESERVE_GB))
+          if [ "$TARGET_GB" -gt 16 ]; then
+            TARGET_GB=16
+          fi
+          if [ "$TARGET_GB" -ge 4 ]; then
+            SWAP_FILE="${SWAP_DIR%/}/photokitty-swapfile"
+            sudo fallocate -l "${TARGET_GB}G" "$SWAP_FILE"
+            sudo chmod 600 "$SWAP_FILE"
+            sudo mkswap "$SWAP_FILE"
+            sudo swapon -p 10 "$SWAP_FILE"
+            echo "Enabled ${TARGET_GB} GiB extra swap at $SWAP_FILE"
+          else
+            echo "Skipped extra swap (only ${AVAIL_GB} GiB available on $SWAP_DIR)"
+          fi
+          free -h
+          swapon --show
 
       - name: Install Linux build dependencies & Flatpak
         run: |
@@ -108,6 +173,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Ensure dynamic Windows pagefile & inspect memory
+        shell: pwsh
+        run: |
+          try {
+            $cs = Get-CimInstance Win32_ComputerSystem
+            if (-not $cs.AutomaticManagedPagefile) {
+              $cs | Set-CimInstance -Property @{ AutomaticManagedPagefile = $true }
+            }
+          } catch {
+            Write-Host "Pagefile policy note: $($_.Exception.Message)"
+          }
+          Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMemorySize, FreePhysicalMemory, TotalVirtualMemorySize, FreeVirtualMemory
+          Get-CimInstance Win32_PageFileUsage | Select-Object Name, AllocatedBaseSize, CurrentUsage, PeakUsage
 
       - name: Setup Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
